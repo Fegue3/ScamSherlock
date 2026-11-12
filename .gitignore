@@ -1,0 +1,17 @@
+# Recursos pesados / não redistribuíveis
+models/*
+!models/.gitkeep
+data/raw/
+data/processed/
+data/corpus/
+evaluation/results/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
