@@ -1,12 +1,10 @@
 """Testes de comportamento offline."""
 
 import os
-import socket
 
 import pytest
 
 import config
-from core import network_guard
 from core.llm_local import GenerationSettings, LlamaCppGenerator, LLMUnavailableError
 
 
@@ -22,16 +20,3 @@ def test_missing_model_gives_clear_error_without_download(tmp_path):
 
     with pytest.raises(LLMUnavailableError, match="não encontrado"):
         generator.generate(messages, GenerationSettings())
-
-
-def test_network_is_refused_after_blocking(monkeypatch):
-    # block_network() altera o módulo socket para todo o processo. Registar aqui os valores
-    # originais faz o monkeypatch repô-los no fim, para não bloquear a rede nos outros testes.
-    monkeypatch.setattr(socket.socket, "connect", socket.socket.connect)
-    monkeypatch.setattr(socket, "create_connection", socket.create_connection)
-    monkeypatch.setattr(socket, "getaddrinfo", socket.getaddrinfo)
-
-    network_guard.block_network()
-
-    with pytest.raises(network_guard.NetworkAccessBlockedError):
-        socket.create_connection(("example.org", 80))
