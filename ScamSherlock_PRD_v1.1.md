@@ -8,7 +8,7 @@
 | **Versão do PRD** | 1.1 — revisão do MVP e roadmap multicanal |
 | **Data** | 12 de novembro de 2026 |
 | **Contexto** | Trabalho final individual de Computação em Linguagem Natural (CLN), Mestrado em Engenharia Informática, UBI, 2026/2027 |
-| **Estado** | Planeamento — nenhuma funcionalidade está ainda implementada |
+| **Estado** | Em implementação — ambiente e LLM local concluídos (12/11/2026); restantes funcionalidades por implementar |
 | **MVP** | **SMS textuais em português**, com análise semântica aprofundada e **relatório explicável**; sem acesso à caixa de mensagens |
 | **Restrição principal** | Operação **100% local**, offline, sem chamadas a APIs durante a utilização; inclui todas as versões futuras |
 | **Prazo académico** | **11 de dezembro de 2026, até às 23:59** |
@@ -300,9 +300,9 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 ## RF-15 — Verificação de ambiente offline [MUST]
 
-**Descrição:** testar à inicialização se o classificador, modelo de embeddings, LLM, corpus e índices existem no armazenamento local.
+**Descrição:** **a aplicação Streamlit** verifica, ao arrancar, se o classificador, modelo de embeddings, LLM, corpus e índices existem no armazenamento local. Não existe um script de verificação separado.
 
-**Aceitação:** a ausência de recurso gera instrução de configuração, **não inicia download**; o teste com rede desligada é concluído com sucesso.
+**Aceitação:** a ausência de recurso gera instrução de configuração, **não inicia download** (a falta do LLM já produz `LLMUnavailableError` com a instrução de correr `scripts/download_models.py`); o funcionamento offline é demonstrado com o **Wi-Fi desligado**.
 
 ## RF-16 — Exportação de análise [SHOULD]
 
@@ -571,10 +571,20 @@ flowchart TD
 
 **Critério de escolha do LLM:** conseguir produzir JSON estruturado e explicações em português de Portugal, sem exceder os recursos do computador. Não é necessário usar um modelo gigantesco.
 
+**Decisão após benchmark local (`scripts/benchmark_llm.py`, 12/11/2026):**
+
+| Modelo | Papel | Tamanho | Observações |
+|---|---|---|---|
+| **Qwen3.5-4B Instruct, Q6_K** | **Por defeito** | 3,6 GB | Mais recente (2026); pt-PT sem marcas de pt-BR; ~2–5 s por resposta na GPU; acertou o caso UC-03 (código de verificação legítimo); identifica táticas de persuasão. Modo de raciocínio («thinking») desligado através do template do modelo (`enable_thinking=False`). |
+| Qwen2.5-7B Instruct, Q4_K_M | Alternativa e baseline | 4,4 GB | pt-PT correto com exemplo few-shot; explicações mais genéricas; errou o caso UC-03. |
+
+O Qwen3.5-9B foi excluído (6,2 GB em Q4_K_M, acima dos 5,8 GB de VRAM utilizáveis). O Q6_K deixa ~1,5 GB livres para contexto e modelo de embeddings. **Risco observado:** o Qwen3.5-4B tende a acrescentar afirmações gerais não sustentadas («os bancos raramente enviam SMS…»), o que reforça a necessidade de RAG e validação de citações. A escolha final deve ser confirmada pela **fidelidade da extração estruturada** (E5), não apenas pela qualidade do português. A pt-PT é reforçada por regras e por um exemplo de resposta (few-shot) em `core/prompts.py`.
+
 ## 11.4. Requisitos de ambiente
 
-- Python 3.11 ou versão compatível com todas as bibliotecas selecionadas.
-- Sistema operativo Windows, Linux ou macOS conforme a máquina de desenvolvimento.
+- Python 3.14 do sistema (instalação global com `pip --user`, sem ambiente virtual).
+- Máquina de desenvolvimento: Linux, AMD Ryzen 7 5800H, 12 GB de RAM, NVIDIA RTX 3060 Laptop com 6 GB de VRAM.
+- `llama-cpp-python` compilado com CUDA (toolkit 12.4, compilador `g++-13`); sem GPU NVIDIA corre automaticamente no CPU.
 - CPU suficiente para classificador e recuperação; LLM quantizado condicionado à RAM/VRAM disponível.
 - Modelos, tokenizadores, wheels/dependências e corpus descarregados na configuração inicial.
 - Configuração explícita de modo offline (`HF_HUB_OFFLINE=1` e `TRANSFORMERS_OFFLINE=1`, quando aplicável), caminhos locais e bloqueio de downloads automáticos.
@@ -928,7 +938,8 @@ ScamSherlock/
 │   ├── report_builder.py        # Relatório por SMS
 │   ├── classifier.py            # TF-IDF + modelo supervisionado
 │   ├── risk_policy.py           # Estado e incerteza
-│   ├── llm_local.py             # Inferência direta no processo
+│   ├── llm_local.py             # Inferência direta no processo  [feito]
+│   ├── prompts.py               # Instruções, regras pt-PT, exemplo few-shot  [feito]
 │   ├── analysis_pipeline.py     # Orquestração
 │   └── output_validator.py      # Contrato de saída e citações
 │
@@ -946,10 +957,12 @@ ScamSherlock/
 │   └── sources_manifest.json    # Metadados de fontes
 │
 ├── scripts/
+│   ├── download_models.py       # PREPARAÇÃO: único script com acesso à Internet  [feito]
+│   ├── benchmark_llm.py         # Comparação dos LLM candidatos  [feito]
+│   ├── try_sms.py               # Experimentar o LLM com SMS escritas à mão  [feito]
 │   ├── prepare_dataset.py       # Tratamento/deduplicação/splits
 │   ├── train_classifier.py
-│   ├── build_index.py
-│   └── check_offline.py
+│   └── build_index.py
 │
 ├── evaluation/
 │   ├── metrics_classification.py
@@ -967,10 +980,9 @@ ScamSherlock/
 │   ├── test_report_builder.py
 │   ├── test_retrieval.py
 │   ├── test_output_validator.py
-│   └── test_offline_pipeline.py
+│   └── test_offline_pipeline.py     # Modo offline e erro claro sem modelo  [feito]
 │
-├── models/                      # NÃO ENTREGAR: pesos e índices
-│   └── .gitkeep
+├── models/                      # NÃO ENTREGAR: pesos e índices (criada pelo download)
 │
 └── report/
     └── README.md               # Ligação ao template TeX obrigatório
@@ -1061,9 +1073,9 @@ ScamSherlock/
 
 | Decisão | Valor recomendado | Quando fechar |
 |---|---|---|
-| Ambiente de execução | Computador local, sem dependência da rede | Primeiro marco |
-| Hardware disponível | Registar RAM/VRAM/CPU e SO | Antes de escolher LLM |
-| Modelo GGUF | Variante pequena *instruction-tuned* com bom português | Após benchmark local |
+| Ambiente de execução | Computador local, Python 3.14 global, sem dependência da rede | **Fechado** |
+| Hardware disponível | Ryzen 7 5800H, 12 GB RAM, RTX 3060 6 GB VRAM, Linux (ver §11.4) | **Fechado** |
+| Modelo GGUF | Qwen3.5-4B Q6_K por defeito; Qwen2.5-7B Q4_K_M como alternativa (ver §11.3) | **Fechado** (reavaliar com E5) |
 | Modelo de embeddings | Multilingue, previamente descarregado | Até implementar o RAG |
 | Índice vetorial | Cosseno NumPy para corpus pequeno; FAISS se útil | Durante RAG |
 | Classificador | TF-IDF + regressão logística | Primeiro marco |
