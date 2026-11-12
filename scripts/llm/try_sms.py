@@ -4,19 +4,16 @@ ATENÇÃO: nesta fase só existe o LLM. Ainda não há classificador, indícios 
 nem RAG, por isso a resposta é uma opinião do modelo sem fontes, e não a análise final.
 
 Uso:
-    python3 scripts/try_sms.py                          # modo interativo
-    python3 scripts/try_sms.py "Texto da SMS aqui"      # uma única SMS
+    python3 -m scripts.llm.try_sms                          # modo interativo
+    python3 -m scripts.llm.try_sms "Texto da SMS aqui"      # uma única SMS
 """
 
 import sys
 import time
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import config  # noqa: E402
-from core.llm_local import GenerationSettings, LlamaCppGenerator  # noqa: E402
-from core.prompts import build_chat_messages  # noqa: E402
+import config
+from core.llm_local import GenerationSettings, LlamaCppGenerator
+from core.prompts import build_chat_messages
 
 EXIT_COMMANDS = {"sair", "exit", "quit"}
 PROMPT_SYMBOL = "\nSMS> "

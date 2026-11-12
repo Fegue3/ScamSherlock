@@ -5,3 +5,6 @@ streamlit
 pytest
 huggingface_hub   # apenas para a preparação (download de modelos/dados), nunca em execução
 llama-cpp-python
+beautifulsoup4    # ingestão do corpus (HTML)
+pymupdf           # ingestão do corpus (PDF)
+pillow            # ampliar capturas de SMS antes da leitura pelo modelo de visão

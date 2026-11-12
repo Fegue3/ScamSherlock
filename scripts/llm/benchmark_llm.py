@@ -4,20 +4,16 @@ Para cada modelo instalado mede o tempo e a velocidade de geração e conta
 marcas típicas de português do Brasil na resposta.
 
 Uso:
-    python3 scripts/benchmark_llm.py
+    python3 -m scripts.llm.benchmark_llm
 """
 
 import re
-import sys
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import config  # noqa: E402
-from core.llm_local import GenerationSettings, LlamaCppGenerator  # noqa: E402
-from core.prompts import build_chat_messages  # noqa: E402
+import config
+from core.llm_local import GenerationSettings, LlamaCppGenerator
+from core.prompts import build_chat_messages
 
 BENCHMARK_MAX_TOKENS = 300
 BENCHMARK_TASK = (
