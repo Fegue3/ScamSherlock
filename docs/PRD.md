@@ -302,7 +302,7 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 **Descrição:** **a aplicação Streamlit** verifica, ao arrancar, se o classificador, modelo de embeddings, LLM, corpus e índices existem no armazenamento local. Não existe um script de verificação separado.
 
-**Aceitação:** a ausência de recurso gera instrução de configuração, **não inicia download** (a falta do LLM já produz `LLMUnavailableError` com a instrução de correr `scripts/download_models.py`); o funcionamento offline é demonstrado com o **Wi-Fi desligado**.
+**Aceitação:** a ausência de recurso gera instrução de configuração, **não inicia download** (a falta do LLM já produz `LLMUnavailableError` com a instrução de correr `scripts/setup/download_models.py`); o funcionamento offline é demonstrado com o **Wi-Fi desligado**.
 
 ## RF-16 — Exportação de análise [SHOULD]
 
@@ -571,7 +571,7 @@ flowchart TD
 
 **Critério de escolha do LLM:** conseguir produzir JSON estruturado e explicações em português de Portugal, sem exceder os recursos do computador. Não é necessário usar um modelo gigantesco.
 
-**Decisão após benchmark local (`scripts/benchmark_llm.py`, 12/11/2026):**
+**Decisão após benchmark local (`scripts/llm/benchmark_llm.py`, 12/11/2026):**
 
 | Modelo | Papel | Tamanho | Observações |
 |---|---|---|---|
@@ -965,16 +965,22 @@ ScamSherlock/
 │   ├── PRD.md                   # Este documento
 │   └── CORPUS.md                # Fontes, cobertura e curadoria do corpus  [feito]
 │
-├── scripts/
-│   ├── download_models.py       # PREPARAÇÃO (Internet): modelos LLM  [feito]
-│   ├── build_corpus.py          # PREPARAÇÃO: recria o corpus (os 3 passos abaixo)  [feito]
-│   ├── fetch_corpus.py          # PREPARAÇÃO (Internet): fontes do corpus  [feito]
-│   ├── transcribe_ctt_sms.py    # PREPARAÇÃO (Internet + visão): texto das capturas de SMS  [feito]
-│   ├── benchmark_llm.py         # Comparação dos LLM candidatos  [feito]
-│   ├── try_sms.py               # Experimentar o LLM com SMS escritas à mão  [feito]
-│   ├── prepare_dataset.py       # Tratamento/deduplicação/splits
-│   ├── train_classifier.py
-│   └── build_index.py
+├── scripts/                     # correr da raiz: python3 -m scripts.<pasta>.<script>
+│   ├── setup/
+│   │   └── download_models.py   # PREPARAÇÃO (Internet): modelos LLM  [feito]
+│   ├── corpus/
+│   │   ├── build_corpus.py      # PREPARAÇÃO: recria o corpus (os 3 passos abaixo)  [feito]
+│   │   ├── fetch_corpus.py      # PREPARAÇÃO (Internet): fontes do corpus  [feito]
+│   │   └── transcribe_ctt_sms.py  # PREPARAÇÃO (Internet + visão): texto das capturas de SMS  [feito]
+│   ├── llm/
+│   │   ├── benchmark_llm.py     # Comparação dos LLM candidatos  [feito]
+│   │   └── try_sms.py           # Experimentar o LLM com SMS escritas à mão  [feito]
+│   ├── dataset/
+│   │   └── prepare_dataset.py   # Tratamento/deduplicação/splits
+│   ├── classifier/
+│   │   └── train_classifier.py
+│   └── rag/
+│       └── build_index.py
 │
 ├── evaluation/
 │   ├── metrics_classification.py
