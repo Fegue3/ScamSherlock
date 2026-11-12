@@ -1,0 +1,7 @@
+numpy
+pandas
+scikit-learn
+streamlit
+pytest
+huggingface_hub   # apenas para a preparação (download de modelos/dados), nunca em execução
+llama-cpp-python
