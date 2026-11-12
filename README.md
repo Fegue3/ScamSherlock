@@ -21,7 +21,7 @@ CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=86 -DCMAKE_CUDA_HOST_COMPI
 python3 -m pip install --user --break-system-packages --force-reinstall --no-deps --no-cache-dir llama-cpp-python
 ```
 
-Variável opcional: `SCAMSHERLOCK_LLM=qwen2.5-3b` escolhe o modelo (por defeito `qwen2.5-7b`; ver `config.LLM_MODELS`).
+Variável opcional: `SCAMSHERLOCK_LLM=qwen2.5-7b` escolhe o modelo (por defeito `qwen3.5-4b`; ver `config.LLM_MODELS`).
 Sem GPU NVIDIA, o `llama-cpp-python` compila só para CPU e corre lá automaticamente.
 
 Comparar os modelos: `python3 scripts/benchmark_llm.py`.

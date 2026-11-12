@@ -40,18 +40,18 @@ class LLMModelSpec:
         return LLM_DIR / self.filename
 
 
-# Candidatos para o benchmark local. Q4_K_M ≈ 4,5 bits por parâmetro.
+# Candidatos para o benchmark local. Bits por parâmetro: Q4_K_M ≈ 4,5; Q6_K ≈ 6,6.
 LLM_MODELS = {
-    "qwen2.5-3b": LLMModelSpec(
-        repo_id="Qwen/Qwen2.5-3B-Instruct-GGUF",
-        filename="qwen2.5-3b-instruct-q4_k_m.gguf",
+    "qwen3.5-4b": LLMModelSpec(  # 2026; 3,8 GB
+        repo_id="bartowski/Qwen_Qwen3.5-4B-GGUF",
+        filename="Qwen_Qwen3.5-4B-Q6_K.gguf",
     ),
-    "qwen2.5-7b": LLMModelSpec(
+    "qwen2.5-7b": LLMModelSpec(  # 2024; 4,4 GB
         repo_id="bartowski/Qwen2.5-7B-Instruct-GGUF",
         filename="Qwen2.5-7B-Instruct-Q4_K_M.gguf",
     ),
 }
-DEFAULT_LLM_NAME = "qwen2.5-7b"
+DEFAULT_LLM_NAME = "qwen3.5-4b"
 LLM_NAME = os.environ.get("SCAMSHERLOCK_LLM", DEFAULT_LLM_NAME)
 LLM_PATH = LLM_MODELS[LLM_NAME].path
 
