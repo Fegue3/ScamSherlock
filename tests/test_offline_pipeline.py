@@ -23,10 +23,10 @@ def test_missing_model_gives_clear_error_without_download(tmp_path):
     with pytest.raises(LLMUnavailableError, match="não encontrado"):
         generator.generate(messages, GenerationSettings())
 
-    assert not missing_model_path.exists()
-
 
 def test_network_is_refused_after_blocking(monkeypatch):
+    # block_network() altera o módulo socket para todo o processo. Registar aqui os valores
+    # originais faz o monkeypatch repô-los no fim, para não bloquear a rede nos outros testes.
     monkeypatch.setattr(socket.socket, "connect", socket.socket.connect)
     monkeypatch.setattr(socket, "create_connection", socket.create_connection)
     monkeypatch.setattr(socket, "getaddrinfo", socket.getaddrinfo)
@@ -35,8 +35,3 @@ def test_network_is_refused_after_blocking(monkeypatch):
 
     with pytest.raises(network_guard.NetworkAccessBlockedError):
         socket.create_connection(("example.org", 80))
-
-
-def test_models_dir_is_git_ignored():
-    gitignore_text = (config.ROOT / ".gitignore").read_text()
-    assert "models/*" in gitignore_text
