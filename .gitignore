@@ -1,6 +1,5 @@
 # Recursos pesados / não redistribuíveis
-models/*
-!models/.gitkeep
+models/
 data/raw/
 data/processed/
 data/corpus/
