@@ -83,7 +83,7 @@ class LlamaCppGenerator(TextGenerator):
         return self._model
 
     def _load_model(self) -> Llama:
-        self._ensure_model_file_exists()
+        ensure_model_file_exists(self._model_path)
         model = Llama(
             model_path=str(self._model_path),
             n_ctx=config.LLM_CONTEXT_WINDOW_TOKENS,
@@ -93,14 +93,6 @@ class LlamaCppGenerator(TextGenerator):
         )
         model.chat_handler = build_non_thinking_chat_handler(model)
         return model
-
-    def _ensure_model_file_exists(self) -> None:
-        if self._model_path.is_file():
-            return
-        raise LLMUnavailableError(
-            f"Modelo LLM não encontrado em {self._model_path}. "
-            "Execute primeiro `python3 scripts/download_models.py` (requer Internet, só na preparação)."
-        )
 
     @staticmethod
     def _build_request(messages: list[ChatMessage], settings: GenerationSettings) -> dict:
@@ -112,6 +104,15 @@ class LlamaCppGenerator(TextGenerator):
         if settings.json_output:
             request["response_format"] = JSON_RESPONSE_FORMAT
         return request
+
+
+def ensure_model_file_exists(model_path: Path) -> None:
+    if model_path.is_file():
+        return
+    raise LLMUnavailableError(
+        f"Modelo não encontrado em {model_path}. "
+        "Execute primeiro `python3 scripts/download_models.py` (requer Internet, só na preparação)."
+    )
 
 
 def token_text(model: Llama, token_id: int) -> str:
