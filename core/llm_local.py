@@ -111,7 +111,7 @@ def ensure_model_file_exists(model_path: Path) -> None:
         return
     raise LLMUnavailableError(
         f"Modelo não encontrado em {model_path}. "
-        "Execute primeiro `python3 scripts/download_models.py` (requer Internet, só na preparação)."
+        "Execute primeiro `python3 -m scripts.setup.download_models` (requer Internet, só na preparação)."
     )
 
 
