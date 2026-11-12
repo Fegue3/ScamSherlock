@@ -1,14 +1,20 @@
 # ScamSherlock
 
 Sistema local de deteção e explicação de possíveis fraudes por SMS em português,
-com classificação TF-IDF, RAG e um LLM local. Ver `ScamSherlock_PRD.md`.
+com classificação TF-IDF, RAG e um LLM local. Documentação em `docs/`: [PRD](docs/PRD.md) e [Corpus](docs/CORPUS.md).
 
 ## 1. Configuração inicial
 
 ```bash
 python3 -m pip install --user --break-system-packages -r requirements.txt
-python3 scripts/download_models.py      # LLM candidatos (.gguf) -> models/llm/
+python3 scripts/download_models.py      # LLM candidatos (.gguf + projetor de visão) -> models/llm/
+python3 scripts/build_corpus.py         # corpus RAG -> data/corpus/documents.jsonl
 ```
+
+O `build_corpus.py` corre três passos, que também se podem correr à parte:
+`scripts/fetch_corpus.py` (descarrega as fontes de `data/sources_manifest.json`),
+`scripts/transcribe_ctt_sms.py` (lê o texto das capturas de SMS com o LLM local com visão) e
+`python3 -m rag.ingest` (offline: gera os documentos). Ver [docs/CORPUS.md](docs/CORPUS.md).
 
 ### LLM na GPU (NVIDIA)
 
