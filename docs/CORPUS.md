@@ -84,11 +84,3 @@ rag/chunking.py → índices lexical/semântico          (próximo passo)
 ```
 
 Cada passo salta o que já está feito: repetir `scripts/corpus/build_corpus.py` não volta a descarregar nem a transcrever.
-
-## Regras
-
-- Recolha **só na preparação**; em execução o sistema usa apenas a cópia local.
-- `data/corpus/` **não é entregue** no ZIP. Entrega-se o manifesto e este documento, que permitem recriar o corpus.
-- Licenças: **por verificar** em geral. A DECO só permite reprodução não comercial com consentimento expresso: uso local para investigação, sem redistribuição.
-- A leitura de imagens é **preparação do corpus**, não análise de imagens do utilizador (OCR de entrada continua fora do MVP, [PRD §5.4](PRD.md)).
-- Nunca indexar SMS do conjunto de teste (anti-leakage, [PRD §8.5](PRD.md)).
