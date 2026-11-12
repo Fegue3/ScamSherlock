@@ -939,12 +939,17 @@ ScamSherlock/
 │   ├── classifier.py            # TF-IDF + modelo supervisionado
 │   ├── risk_policy.py           # Estado e incerteza
 │   ├── llm_local.py             # Inferência direta no processo  [feito]
+│   ├── vision_local.py          # LLM multimodal local (só preparação do corpus)  [feito]
 │   ├── prompts.py               # Instruções, regras pt-PT, exemplo few-shot  [feito]
 │   ├── analysis_pipeline.py     # Orquestração
 │   └── output_validator.py      # Contrato de saída e citações
 │
 ├── rag/
-│   ├── ingest.py                # Ingestão dos documentos
+│   ├── sources.py               # Leitura do manifesto de fontes  [feito]
+│   ├── downloader.py            # HTTP só na preparação  [feito]
+│   ├── text_utils.py            # Limpeza de texto, links desarmados  [feito]
+│   ├── ctt_page.py              # Alertas CTT e transcrições das SMS  [feito]
+│   ├── ingest.py                # Ingestão dos documentos (offline)  [feito]
 │   ├── chunking.py
 │   ├── lexical.py               # TF-IDF / BM25
 │   ├── semantic.py              # Embeddings + índice local
@@ -954,10 +959,17 @@ ScamSherlock/
 ├── data/
 │   ├── README.md                # Proveniência e preparação
 │   ├── sample_sms.jsonl         # Casos FICTÍCIOS, pequenos
-│   └── sources_manifest.json    # Metadados de fontes
+│   └── sources_manifest.json    # Fontes do corpus RAG (ver docs/CORPUS.md)  [feito]
+│
+├── docs/
+│   ├── PRD.md                   # Este documento
+│   └── CORPUS.md                # Fontes, cobertura e curadoria do corpus  [feito]
 │
 ├── scripts/
-│   ├── download_models.py       # PREPARAÇÃO: único script com acesso à Internet  [feito]
+│   ├── download_models.py       # PREPARAÇÃO (Internet): modelos LLM  [feito]
+│   ├── build_corpus.py          # PREPARAÇÃO: recria o corpus (os 3 passos abaixo)  [feito]
+│   ├── fetch_corpus.py          # PREPARAÇÃO (Internet): fontes do corpus  [feito]
+│   ├── transcribe_ctt_sms.py    # PREPARAÇÃO (Internet + visão): texto das capturas de SMS  [feito]
 │   ├── benchmark_llm.py         # Comparação dos LLM candidatos  [feito]
 │   ├── try_sms.py               # Experimentar o LLM com SMS escritas à mão  [feito]
 │   ├── prepare_dataset.py       # Tratamento/deduplicação/splits
