@@ -14,3 +14,7 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Cópias de segurança do corpus e anotações (texto de SMS com licença por confirmar)
+data/corpus_backup_*/
+data/annotations/*.csv
