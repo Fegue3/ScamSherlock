@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 CORPUS_DIR = DATA_DIR / "corpus"        # corpus RAG e SMS (não versionado: licenças por confirmar)
 MODELS_DIR = ROOT / "models"            # pesos e índices
-RESULTS_DIR = ROOT / "evaluation" / "results"
 
 # --- Corpus (scripts/corpus/build_corpus.py) ---------------------------------------
 SOURCES_MANIFEST_PATH = DATA_DIR / "sources_manifest.json"  # entregue no ZIP
@@ -102,7 +101,3 @@ VISION_TEMPERATURE = 0.0             # transcrição: sem aleatoriedade
 
 # --- Reprodutibilidade --------------------------------------------------------
 SEED = 42  # única seed do projeto (LLM)
-
-# --- Entrada do user----------------------------------------------------------
-SMS_MIN_CHARS = 1
-SMS_MAX_CHARS = 2000
