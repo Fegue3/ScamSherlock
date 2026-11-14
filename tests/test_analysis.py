@@ -30,7 +30,7 @@ class FixedAnswerGenerator(TextGenerator):
         self.answer = answer
         self.messages = None
 
-    def generate(self, messages, settings):
+    def generate(self, messages):
         self.messages = messages
         return self.answer
 
