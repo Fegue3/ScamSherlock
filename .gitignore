@@ -15,6 +15,5 @@ __pycache__/
 .idea/
 .DS_Store
 
-# Cópias de segurança do corpus e anotações (texto de SMS com licença por confirmar)
+# Cópias de segurança do corpus (feitas por build_corpus --refresh)
 data/corpus_backup_*/
-data/annotations/*.csv
