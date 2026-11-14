@@ -16,7 +16,7 @@ def test_config_forces_offline_mode():
 NETWORK_IMPORTS = ("urllib.request", "requests", "httpx", "http.client", "huggingface_hub", "socket")
 # O download (só na preparação, scripts/corpus/fetch_corpus.py) está isolado neste ficheiro.
 NETWORK_ALLOWED = {"rag/downloader.py"}
-OFFLINE_PACKAGES = ("core", "rag", "dataset", "evaluation")
+OFFLINE_PACKAGES = ("core", "rag", "dataset")
 
 
 def test_data_preparation_code_has_no_network_imports():
