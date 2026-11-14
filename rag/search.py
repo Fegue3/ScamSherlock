@@ -79,27 +79,37 @@ def collapse_results(results: list[tuple[int, float]], group_keys: list[str], to
     return collapsed
 
 
+# --- Pesquisa sobre os chunks do corpus -------------------------------------------------------
+
+class ChunkSearcher:
+    """Índice TF-IDF sobre os chunks, construído uma vez e reutilizado em cada SMS."""
+
+    def __init__(self, chunks: list[dict]):
+        self._chunks = chunks
+        texts = [f"{chunk['title']}\n{chunk['text']}" for chunk in chunks]
+        self._retriever = TfidfRetriever().fit(texts)
+        # Alertas reformulados partilham o grupo; os restantes documentos são o seu próprio grupo.
+        self._groups = [chunk["near_duplicate_group"] or chunk["doc_id"] for chunk in chunks]
+
+    @classmethod
+    def from_disk(cls) -> "ChunkSearcher":
+        return cls(read_jsonl(config.CHUNKS_PATH))
+
+    def retrieve(self, query: str, top_k: int = config.RAG_TOP_K) -> list[tuple[dict, float]]:
+        """Os `top_k` chunks mais parecidos com a pergunta, no máximo um por grupo de alertas iguais."""
+        candidates = self._retriever.search(query, config.RAG_CANDIDATE_POOL)
+        best = collapse_results(candidates, self._groups, top_k)
+        results = [(self._chunks[index], score) for index, score in best]
+        return results
+
+
 # --- Linha de comandos ------------------------------------------------------------------------
-
-RESULTS_SHOWN = 3
-CANDIDATE_POOL = 50    # resultados pedidos antes de deixar só um por grupo de alertas iguais
-
-
-def build_retriever(chunks: list[dict]) -> TfidfRetriever:
-    texts = [f"{chunk['title']}\n{chunk['text']}" for chunk in chunks]
-    retriever = TfidfRetriever().fit(texts)
-    return retriever
-
 
 def main() -> None:
     query = " ".join(sys.argv[1:])
     if not query:
         sys.exit('Uso: python3 -m rag.search "texto a pesquisar"')
-    chunks = read_jsonl(config.CHUNKS_PATH)
-    groups = [chunk["near_duplicate_group"] or chunk["doc_id"] for chunk in chunks]
-    retriever = build_retriever(chunks)
-    for index, score in collapse_results(retriever.search(query, CANDIDATE_POOL), groups, RESULTS_SHOWN):
-        chunk = chunks[index]
+    for chunk, score in ChunkSearcher.from_disk().retrieve(query):
         print(f"  {score:.3f}  {chunk['chunk_id']}  {chunk['organization']} · {chunk['title'][:60]}")
         print(f"         {chunk['source_url']}  [{chunk['start_char']}:{chunk['end_char']}]")
 
