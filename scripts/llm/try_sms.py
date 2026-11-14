@@ -1,7 +1,7 @@
 """Experimentar o LLM local com SMS escritas à mão (ferramenta de desenvolvimento).
 
-ATENÇÃO: nesta fase só existe o LLM. Ainda não há classificador, indícios por regras
-nem RAG, por isso a resposta é uma opinião do modelo sem fontes, e não a análise final.
+ATENÇÃO: aqui só corre o LLM, sem indícios por regras nem RAG, por isso a resposta é uma
+opinião do modelo sem fontes, e não a análise final.
 
 Uso:
     python3 -m scripts.llm.try_sms                          # modo interativo
