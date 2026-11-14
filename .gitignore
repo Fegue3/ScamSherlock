@@ -3,7 +3,6 @@ models/
 data/raw/
 data/processed/
 data/corpus/
-evaluation/results/
 
 # Python
 __pycache__/
@@ -14,3 +13,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Cópias de segurança do corpus (feitas por build_corpus --refresh)
+data/corpus_backup_*/

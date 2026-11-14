@@ -1,86 +1,76 @@
-# Corpus documental (RAG)
+# Corpus do ScamSherlock
 
-Fontes oficiais portuguesas sobre fraude por SMS, guardadas localmente e usadas como **evidência citável** pelo LLM.
-Não é o dataset de treino do classificador (esse é o MOZ-Smishing; ver [PRD §8.1](PRD.md)).
+O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus tem duas partes:
 
-**Estado:** 🟢 concluído · **71 documentos** · ~27,5 mil palavras · 10 fontes · 13 temas · 2019–2026 · recolha a 12/11/2026
+| Ficheiro | O que é | Para quê |
+|---|---|---|
+| `documents.jsonl` (76) → `chunks.jsonl` (277) | alertas e guias oficiais, limpos e cortados em excertos | a «biblioteca» que o RAG pesquisa e o LLM cita |
+| `sms.jsonl` (57) | SMS reais das capturas publicadas nos alertas CTT | testar o sistema; no fim, medir se o veredicto do LLM acerta |
+
+Não há classificador treinado: as SMS não são dados de treino.
 
 ```bash
-python3 -m scripts.corpus.build_corpus                # recria tudo (descarregar → transcrever SMS → gerar documentos)
+python3 -m scripts.corpus.build_corpus                          # constrói tudo (com os originais em disco, offline)
+python3 -m rag.search "encomenda retida taxa alfandegária"      # pesquisar os chunks
 ```
+
+## Construção (`scripts/corpus/build_corpus.py`)
+
+```text
+data/sources_manifest.json                      lista curada das fontes (versionada)
+  1. scripts/corpus/fetch_corpus.py              Internet · → data/corpus/raw/ (35 HTML/PDF; só o que falta)
+  2. scripts/corpus/transcribe_ctt_sms.py        visão local · → ctt_sms_transcriptions.json (só o que falta)
+  3. rag/ingest.py                               → data/corpus/documents.jsonl
+  4. rag/chunking.py                             → data/corpus/chunks.jsonl
+  5. dataset/sms.py                              → data/corpus/sms.jsonl
+  6. validação (IDs únicos, chunks = fatias exatas do documento, SMS sem classe)
+```
+
+`data/corpus/` não é versionado (licenças por confirmar). Os ficheiros em `raw/` nunca são alterados; `--refresh` guarda uma cópia em `data/corpus_backup_<data>/` antes de refazer.
 
 ## Fontes
 
-| ID | Entidade | Tipo | Docs | Período | Palavras/doc | Conteúdo | Relevância |
-|---|---|---|---:|---|---:|---|:---:|
-| CTT | [CTT](https://www.ctt.pt/transversais/alertas-de-phishing) | empresa imitada | 37 ¹ | 2024–26 | ~86 | alertas de entregas **+ texto real das SMS** (45 capturas transcritas) | ★★★ |
-| MP | [Gabinete Cibercrime – PGR](https://cibercrime.ministeriopublico.pt/actividade) | Ministério Público | 14 | 2019–26 | ~780 | alertas detalhados: método, mensagem, recomendações | ★★★ |
-| BCP | [Millennium bcp](https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-sms-novo-acesso-mbway-marco-2024.html) | banco | 5 | 2022–24 | ~310 | MB Way, códigos de autorização, falso colaborador | ★★★ |
-| AT | [Autoridade Tributária](https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-02-11-2026.aspx) | entidade pública | 4 ² | 2024–26 | ~140 | dívidas fiscais, número falso | ★★★ |
-| DECO | [DECO PROteste](https://www.deco.proteste.pt/tecnologia/ciberseguranca/noticias/ola-mae-ola-pai-defender-burlas) | assoc. consumidores | 5 | 2024–26 | ~980 | prémios, «Olá mãe/pai», MB Way, spoofing, SNS 24 | ★★★ |
-| CGD | [Caixa Geral de Depósitos](https://www.cgd.pt/Ajuda/Seguranca/Pages/22-10-2026-fraude-sms-chamadas-falsas.aspx) | banco | 2 | 2026 | ~300 | SMS com número falso, spoofing do remetente | ★★☆ |
-| GOV | [gov.pt / ARTE](https://www.gov.pt/informacoes-e-ajuda/burlas-e-sms-fraudulentas-em-nome-de-chave-movel-digital-gov-pt-ou-autenticacao-gov) | entidade pública | 1 | 2026 | ~900 | Chave Móvel Digital (com texto da SMS) | ★★☆ |
-| SNS | [Governo / SNS](https://portugal.gov.pt/pt/gc25/comunicacao/noticias/governo-alerta-para-comunicacoes-fraudulentas-em-nome-do-sns) | entidade pública | 1 | 2025 | ~240 | falsas dívidas de urgência | ★★☆ |
-| BDP | [Banco de Portugal](https://clientebancario.bportugal.pt/sites/default/files/2022-03/Brochura%23ficaadica.pdf) | regulador (PDF) | 1 | 2022 | ~2470 | boas práticas bancárias | ★☆☆ |
-| CNCS | [CNCS](https://www.cncs.gov.pt/docs/lerantesclicardepois-1.pdf) | entidade pública (PDF) | 1 | 2023 | ~2210 | boas práticas gerais | ★☆☆ |
-| ~~PJ~~ | [Polícia Judiciária](https://www.policiajudiciaria.pt/alertas-2/) | — | ❌ | — | — | certificado TLS incompleto; opcional, guardar pelo browser | — |
+| ID | Entidade | Tipo | Docs | Período | Chunks | Licença |
+|---|---|---|---:|---|---:|---|
+| CTT | [CTT](https://www.ctt.pt/transversais/alertas-de-phishing) | empresa imitada | 42 ¹ | 2024–26 | 39 | por verificar |
+| MP | [Gabinete Cibercrime – PGR](https://cibercrime.ministeriopublico.pt/actividade) | Ministério Público | 14 | 2019–26 | 106 | por verificar |
+| BCP | Millennium bcp | banco | 5 | 2022–24 | 18 | por verificar |
+| AT | Autoridade Tributária | entidade pública | 4 | 2024–26 | 7 | por verificar |
+| DECO | DECO PROteste | assoc. consumidores | 5 | 2024–26 | 47 | **restrita** ² |
+| CGD | Caixa Geral de Depósitos | banco | 2 | 2026 | 6 | por verificar |
+| GOV | gov.pt / ARTE | entidade pública | 1 | 2026 | 9 | por verificar |
+| SNS | Governo / SNS | entidade pública | 1 | 2025 | 2 | por verificar |
+| BDP | Banco de Portugal | regulador (PDF) | 1 | 2022 ³ | 22 | por verificar |
+| CNCS | CNCS | entidade pública (PDF) | 1 | 2023 ³ | 21 | por verificar |
 
-¹ 58 alertas → 34 sobre SMS → 36 após remover reformulações + 1 de conselhos gerais.
-² 13 páginas analisadas → 4 alertas distintos (as restantes repetiam o mesmo texto).
+¹ 41 alertas sobre SMS (de 61 entradas da página) + 1 de conselhos gerais. 4 são cópias exatas de outros (não geram chunks) e 33 estão em 12 grupos de reformulações do mesmo alerta. Nada é apagado.
+² «reprodução só para fins não comerciais com consentimento expresso da DECO PROteste».
+³ data do manifesto = data de criação do PDF; a brochura BDP indica 2018. As datas dos 14 alertas MP coincidem com a data impressa no documento.
 
-## Cobertura temática
+## Formatos
 
-| Tema | Docs | | Tema | Docs | |
-|---|---:|:---:|---|---:|:---:|
-| Entregas | 37 | 🟢 | Entidades públicas / CMD | 2 | 🟡 |
-| Bancos / MB Way | 14 | 🟢 | Segurança Social, Portagens, Energia | 1 cada | 🟡 |
-| Finanças (AT) | 6 | 🟢 | Prémios, Reembolsos (TAP) | 1 cada | 🟡 |
-| Boas práticas | 5 | 🟢 | «Olá mãe/pai», Emprego falso | 1 cada | 🟡 |
-| Saúde (SNS) | 3 | 🟢 | | | |
+**Documento:** `doc_id` (`FONTE-AAAA-MM-DD-hash`, estável) · `source_id` · `title` · `organization` · `publication_date` (nunca inventada; `null` se não existir) · `source_url` · `source_file` · `retrieved_at` (data do ficheiro descarregado) · `content_license` · `themes` · `text` (parágrafos separados por linha em branco, listas `- …`) · `blocks` (`[tipo, início, fim, página]` de cada título/parágrafo/item) · `image_urls` (capturas do alerta) · `duplicate_of` · `near_duplicate_group`.
 
-> Os temas 🟡 têm poucos documentos, mas longos (MP/DECO, ~800–1000 palavras), por isso dão vários chunks.
+**Chunk:** `chunk_id` (`<doc_id>-C001`) · `doc_id` · `text` = `documento.text[start_char:end_char]` · `start_char`/`end_char` · `page` (PDF) · `section` (último título) · `title` · `organization` · `publication_date` · `source_url` · `themes` · `near_duplicate_group` (para a pesquisa não devolver cinco alertas iguais).
+~900 caracteres por chunk, máximo 1 400, sobreposição até 200 com frases inteiras (`config.CHUNK_*`).
 
-## Texto das SMS nas imagens (CTT)
+**SMS:** `message_id` · `text` (normalizado: acentos, maiúsculas e pontuação mantidos) · `text_original` · `text_hash` · `sender` · `doc_id`/`alert_title`/`alert_date`/`image_url` (de onde veio) · `conversation_id`/`conversation_size` (mensagens da mesma captura) · `quality_flags` (`incomplete`, `url_only`) · `urls` (cada link e, se for o caso, a instituição de que é domínio oficial) · `suggestion` (o que o alerta CTT indica sobre a SMS; resposta esperada para a avaliação final, não dada ao LLM) · `exact_duplicate_of`.
+`is_sms` só diz se a imagem era uma SMS ou um site; não é a classe.
 
-Os alertas CTT mostram a SMS falsa **só em imagem**. As 68 imagens foram lidas pelo **Qwen3.5-4B multimodal local** (`scripts/corpus/transcribe_ctt_sms.py`):
+## O que foi corrigido na versão anterior (auditoria de 13/11/2026)
 
-| Resultado | N.º |
-|---|---:|
-| Imagens analisadas | 68 |
-| Capturas de SMS (as restantes são de sites falsos) | 45 |
-| Mensagens rotuladas **fraudulentas** (links desarmados: `hxxps://ctt-envios[.]info`) | 43 |
-| Mensagens **legítimas** dos CTT na mesma conversa (links `ctt.pt`) | 9 |
+A ingestão antiga gerava 71 documentos com estes problemas, agora resolvidos em `rag/ingest.py`:
 
-- **Validação:** amostra comparada visualmente com as imagens originais. Imagens pequenas são ampliadas para ≥600 px (abaixo disso o modelo trocava letras).
-- **Descoberta útil:** em várias capturas as SMS legítimas e a falsa vêm do **mesmo remetente** («CTTEXPRESSO»): é *spoofing*. Por isso cada mensagem é rotulada à parte: só é «legítima» se todos os links forem para `ctt.pt`.
-- **Limitação:** no alerta CTT de 11/02/2026 a captura publicada só mostra a mensagem legítima. O texto do alerta descreve a falsa, mas o exemplo dela não existe.
+- texto todo numa linha (sem parágrafos, listas nem títulos);
+- seletores CSS a apanhar elementos aninhados, com texto em duplicado (10 ficheiros);
+- cabeçalho da PGR a meio do texto dos 14 PDF do MP; rodapés e translineação no PDF do CNCS;
+- 5 alertas CTT apagados por serem parecidos com outros, e com eles as SMS das suas capturas;
+- 52 SMS escritas dentro do texto do RAG como «Exemplo de SMS fraudulenta», com um rótulo nunca confirmado. Estavam no índice pesquisável, o que tornaria a avaliação falsa (PRD §3);
+- `--refresh` apagava os originais, que não estão no git.
 
-## Decisões de curadoria
+## Limitações e lacunas
 
-| Decisão | Porquê |
-|---|---|
-| Só fontes **oficiais**, entidade imitada ou associação de consumidores; **sem notícias** | Evidência primária e citável |
-| Só alertas sobre **mensagens escritas** (SMS e, no MP, WhatsApp com remetente falso «Seg-Social»/«SNS24») | Âmbito do MVP; o padrão é o mesmo |
-| Reformulações removidas por **Jaccard ≥ 0,7**, só nos CTT | A página repete o mesmo modelo de alerta; fica a versão mais recente |
-| Restantes fontes escolhidas **à mão** no manifesto | Ex.: páginas BCP partilham texto fixo que enganaria a deteção automática |
-| Cabeçalhos/rodapés cortados por marcadores; frases repetidas e ícones removidos | Texto limpo para chunking e citação |
-| Links das SMS fraudulentas **desarmados** | São conteúdo malicioso; o domínio continua legível como pista |
-| Excluídos: alertas MP só de chamadas (PayPal, criptomoedas); CGD «geral» (igual a 17/06/2026) | Fora do âmbito ou duplicados |
-
-## Esquema de cada documento
-
-`doc_id` · `source_id` · `title` · `organization` · `publication_date` · `source_url` · `retrieved_at` · `content_license` · `themes` · `text`
-IDs `<FONTE>-<AAAA>-<NNN>` por ordem cronológica (`0000` = sem data), p. ex. `MP-2026-002`. Ver [PRD §13.2](PRD.md).
-
-## Pipeline
-
-```text
-data/sources_manifest.json              lista curada (entregue no ZIP)
-   │ 1. scripts/corpus/fetch_corpus.py          Internet · 35 HTML/PDF → data/corpus/raw/
-   │ 2. scripts/corpus/transcribe_ctt_sms.py    Internet + visão · → data/corpus/ctt_sms_transcriptions.json
-   │ 3. python3 -m rag.ingest            offline · → data/corpus/documents.jsonl (71 docs)
-   ▼
-rag/chunking.py → índices lexical/semântico          (próximo passo)
-```
-
-Cada passo salta o que já está feito: repetir `scripts/corpus/build_corpus.py` não volta a descarregar nem a transcrever.
+- **SMS:** todas de entregas (CTT/«Correio»/DHL) e só 9 candidatas a legítimas. O texto vem de um modelo de visão e não foi conferido letra a letra. 2 capturas ocultam parte do texto e 15 SMS usam formas do português do Brasil.
+- **Corpus:** nenhum documento sobre burlas em plataformas de compra e venda nem sobre falso apoio técnico. Só 1–2 sobre burla familiar, emprego (ambos DECO, licença restrita), serviços públicos digitais, Segurança Social, energia e portagens. Para estes casos o sistema tem de dizer «inconclusivo».
+- **Fontes a avaliar** (nada descarregado; confirmar URL e condições de reutilização antes): Polícia Judiciária, PSP/GNR, Portal do Cliente Bancário (Banco de Portugal), CNCS, Segurança Social, SNS 24, IEFP, centros de ajuda OLX/Vinted, Microsoft (burlas de suporte técnico). Para acrescentar: manifesto → `build_corpus`.
+- **Segurança:** SMS e documentos são dados não fiáveis; nenhum link é seguido. A construção corre com a rede bloqueada (verificado por teste).

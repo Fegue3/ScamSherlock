@@ -1,4 +1,4 @@
-"""Benchmark local dos LLM candidatos (PRD §22: escolher o modelo após benchmark).
+"""Benchmark local dos LLM candidatos (PRD §5: escolher o modelo após benchmark).
 
 Para cada modelo instalado mede o tempo e a velocidade de geração e conta
 marcas típicas de português do Brasil na resposta.

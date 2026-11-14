@@ -1,7 +1,8 @@
 """Página de alertas de phishing dos CTT e transcrições das suas capturas de SMS.
 
 Cada alerta é um `<dd>` com um cabeçalho «DD/MM/AAAA - Título» e um `div.content` com o texto
-e as imagens (capturas da SMS e do site falso). Só interessam os alertas sobre SMS.
+e as imagens (capturas da SMS e do site falso). Só interessam os alertas sobre SMS. No topo da
+página há uma secção de conselhos gerais.
 
 O texto das SMS só existe nas imagens; `scripts/corpus/transcribe_ctt_sms.py` transcreve-as para
 `config.CTT_SMS_TRANSCRIPTIONS_PATH` no formato `{url_da_imagem: SmsTranscription}`.
@@ -15,19 +16,14 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import urljoin
 
-from bs4 import BeautifulSoup
-
-from rag.text_utils import clean_text
+from bs4 import BeautifulSoup, Tag
 
 ALERT_HEADER = re.compile(r"^(?P<day>\d{1,2})/(?P<month>\d{2})/(?P<year>\d{4})\s*[-–]\s*(?P<title>.+)$")
 SMS_MARKER = "SMS"
 DAY_DIGITS = 2
-
-# As capturas mostram por vezes SMS legítimas dos CTT na mesma conversa que a falsa (o remetente
-# é falsificado). Uma mensagem cujos links vão todos para o domínio oficial é legítima.
-OFFICIAL_CTT_DOMAIN = "ctt.pt"
-LINK_HOST = re.compile(r"(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?=[/\s]|$)", re.IGNORECASE)
-# Texto da aplicação de mensagens que o modelo às vezes transcreve como se fosse uma SMS.
+GENERAL_ADVICE_HEADING = "Características de uma comunicação fraudulenta"
+GENERAL_ADVICE_TITLE = "Alertas de phishing CTT: características de uma comunicação fraudulenta e como proceder"
+# Texto da aplicação de mensagens que o modelo de visão às vezes transcreve como se fosse uma SMS.
 PHONE_INTERFACE_TEXTS = ("Bloquear número", "Esta mensagem é de um número não guardado")
 
 
@@ -35,35 +31,39 @@ PHONE_INTERFACE_TEXTS = ("Bloquear número", "Esta mensagem é de um número nã
 class CttAlert:
     title: str
     publication_date: str
-    text: str
+    body: Tag
     image_urls: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class SmsTranscription:
-    """O que o modelo de visão leu numa imagem. `is_sms` é falso para capturas de sites."""
+    """O que o modelo de visão leu numa imagem. `is_sms` é falso para capturas de sites (não é rótulo de fraude)."""
 
     is_sms: bool
     sender: str
     messages: tuple[str, ...]
 
 
-def parse_alert(alert_element, page_url: str) -> CttAlert | None:
+def single_line(text: str) -> str:
+    words = text.split()
+    return " ".join(words)
+
+
+def parse_alert(alert_element: Tag, page_url: str) -> CttAlert | None:
     """Devolve o alerta se for sobre SMS; caso contrário, None."""
     header = alert_element.find("a")
     body = alert_element.find("div", class_="content")
     if header is None or body is None:
         return None
-    match = ALERT_HEADER.match(clean_text(header.get_text()))
+    match = ALERT_HEADER.match(single_line(header.get_text()))
     if match is None or SMS_MARKER not in match["title"]:
         return None
-
     day = match["day"].zfill(DAY_DIGITS)
     image_urls = tuple(urljoin(page_url, image["src"]) for image in body.find_all("img") if image.get("src"))
     return CttAlert(
-        title=clean_text(match["title"]),
+        title=single_line(match["title"]),
         publication_date=f"{match['year']}-{match['month']}-{day}",
-        text=clean_text(body.get_text(" ")),
+        body=body,
         image_urls=image_urls,
     )
 
@@ -77,21 +77,9 @@ def find_sms_alerts(soup: BeautifulSoup, page_url: str) -> list[CttAlert]:
     return alerts
 
 
-def link_hosts(message: str) -> list[str]:
-    hosts = LINK_HOST.findall(message)
-    return [host.lower() for host in hosts]
-
-
-def is_official_host(host: str) -> bool:
-    return host == OFFICIAL_CTT_DOMAIN or host.endswith("." + OFFICIAL_CTT_DOMAIN)
-
-
-def is_legitimate_ctt_message(message: str) -> bool:
-    """Tem links e todos vão para ctt.pt (p. ex. «Saiba mais em ctt.pt/t/DS…PT»)."""
-    hosts = link_hosts(message)
-    if not hosts:
-        return False
-    return all(is_official_host(host) for host in hosts)
+def find_general_advice(soup: BeautifulSoup) -> Tag:
+    heading = soup.find("h3", string=GENERAL_ADVICE_HEADING)
+    return heading.find_parent("div", class_="content")
 
 
 def is_phone_interface_text(message: str) -> bool:
@@ -110,7 +98,7 @@ def parse_transcription_answer(answer: str) -> SmsTranscription | None:
 
 
 def load_transcriptions(path: Path) -> dict[str, SmsTranscription]:
-    """Transcrições guardadas; vazio se ainda não existirem (a ingestão funciona sem elas)."""
+    """Transcrições guardadas; vazio se ainda não existirem (o corpus constrói-se sem elas)."""
     if not path.is_file():
         return {}
     stored = json.loads(path.read_text(encoding="utf-8"))

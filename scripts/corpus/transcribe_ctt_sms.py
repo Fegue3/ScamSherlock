@@ -21,8 +21,8 @@ from rag.ctt_page import (
     save_transcriptions,
 )
 from rag.downloader import fetch_bytes
+from rag.extraction import read_html
 from rag.sources import load_sources
-from rag.text_utils import read_html
 
 CTT_SOURCE_ID = "CTT"
 TRANSCRIPTION_INSTRUCTIONS = (
@@ -59,6 +59,8 @@ def main() -> None:
     transcriptions = load_transcriptions(config.CTT_SMS_TRANSCRIPTIONS_PATH)
     pending_urls = [url for url in ctt_alert_image_urls() if url not in transcriptions]
     print(f"{len(transcriptions)} já transcritas · {len(pending_urls)} por transcrever")
+    if not pending_urls:
+        return
 
     reader = LlamaCppImageReader()
     for position, image_url in enumerate(pending_urls, start=1):
