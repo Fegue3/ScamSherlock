@@ -60,43 +60,42 @@ def wrap_as_data(label: str, text: str) -> str:
 # --- Análise com RAG: a SMS e os excertos recuperados dos alertas oficiais ----------------------
 
 RAG_TASK = (
-    "Recebes excertos de alertas oficiais sobre fraudes, cada um com um identificador entre parênteses "
+    "Recebes excertos de alertas oficiais sobre fraudes, cada um com um número entre parênteses "
     "retos, e uma SMS. Decide se a SMS é fraudulenta («fraudulent»), legítima («legitimate») ou se não há "
     "informação suficiente («inconclusive»). Baseia-te só na SMS e nos excertos. Cita apenas os "
-    "identificadores dos excertos que usaste; se nenhum excerto for relevante, não cites nenhum e responde "
+    "números dos excertos que usaste; se nenhum excerto for relevante, não cites nenhum e responde "
     "«inconclusive». Nunca afirmes que a mensagem é segura nem que é fraude confirmada: escreve «apresenta "
     "sinais compatíveis com fraude», nunca «é claramente fraudulenta». Uma SMS que só informa ou avisa (p. ex. "
     "um código de confirmação com o conselho de não o partilhar) não é fraude por falar do mesmo tema que um alerta: "
     "é fraude quando pede uma ação de risco (clicar num link, pagar, dar dados ou códigos).\n"
+    "Os exemplos que se seguem só mostram o formato e o tom: não copies o seu conteúdo (portagens, compras) "
+    "para outras SMS.\n"
     "Responde só com JSON neste formato: "
-    '{"verdict": "fraudulent|legitimate|inconclusive", "explanation": "3 a 5 frases", '
-    '"citations": ["identificador"], "recommendation": "o que a pessoa deve fazer"}'
+    '{"verdict": "fraudulent|legitimate|inconclusive", "explanation": "2 a 3 frases curtas", '
+    '"citations": ["número do excerto"], "recommendation": "1 frase: o que a pessoa deve fazer"}'
 )
 
 # Exemplos completos (excertos + SMS → resposta JSON): um fraudulento e um legítimo, para o modelo
 # não aprender que «há um alerta sobre o tema» quer dizer fraude.
-FRAUD_EXAMPLE_SMS = "CTT: a sua encomenda aguarda pagamento de portes. Regularize em [LINK_REMOVIDO]."
+# Temas diferentes das SMS de teste (entregas CTT), para o exemplo não se parecer com a avaliação.
+FRAUD_EXAMPLE_SMS = "Portagens: tem uma passagem por pagar de 3,25 EUR. Evite a coima e pague hoje em [LINK_REMOVIDO]."
 FRAUD_EXAMPLE_EXCERPT = {
-    "chunk_id": "EXEMPLO-C001",
-    "organization": "CTT",
-    "title": "SMS fraudulento sobre pagamento de portes",
+    "organization": "Via Verde",
+    "title": "SMS falsas sobre portagens em atraso",
     "publication_date": "2025-01-01",
-    "text": "Os CTT alertam para SMS que pedem o pagamento de portes através de um link. "
-            "Os CTT não pedem pagamentos por SMS.",
+    "text": "Circulam SMS que pedem o pagamento de portagens em atraso através de um link. "
+            "A Via Verde não pede pagamentos por SMS.",
 }
 FRAUD_EXAMPLE_ANSWER = {
     "verdict": "fraudulent",
-    "explanation": "Esta SMS apresenta sinais compatíveis com fraude: pede um pagamento através de um link e "
-                   "invoca os CTT para ganhar confiança. Os CTT alertam para SMS deste tipo e indicam que não "
-                   "pedem pagamentos por SMS. Não é possível confirmar o remetente a partir do texto.",
-    "citations": ["EXEMPLO-C001"],
-    "recommendation": "Não clique no link nem introduza dados de pagamento; se estiver à espera de uma "
-                      "encomenda, contacte os CTT pelo site ou telefone oficial que já conhece.",
+    "explanation": "Apresenta sinais compatíveis com fraude: pede um pagamento por link e pressiona com uma "
+                   "coima. O alerta indica que a Via Verde não pede pagamentos por SMS.",
+    "citations": ["1"],
+    "recommendation": "Não abra o link; confirme diretamente no site ou na aplicação oficial da entidade.",
 }
 LEGITIMATE_EXAMPLE_SMS = ("Banco: o código para confirmar a compra de 23,40 EUR em LOJA EXEMPLO é 5521. "
                           "Nunca partilhe este código com ninguém.")
 LEGITIMATE_EXAMPLE_EXCERPT = {
-    "chunk_id": "EXEMPLO-C002",
     "organization": "Banco",
     "title": "Burlas com códigos de confirmação",
     "publication_date": "2025-01-01",
@@ -105,12 +104,10 @@ LEGITIMATE_EXAMPLE_EXCERPT = {
 }
 LEGITIMATE_EXAMPLE_ANSWER = {
     "verdict": "legitimate",
-    "explanation": "Esta SMS não apresenta sinais típicos de fraude: não tem links, não pede pagamentos nem "
-                   "dados, e aconselha a não partilhar o código. O alerta indica que os bancos enviam estes "
-                   "códigos mas nunca os pedem. Não é possível confirmar o remetente a partir do texto.",
-    "citations": ["EXEMPLO-C002"],
-    "recommendation": "Se fez esta compra, pode usar o código; se não a fez, não partilhe o código com ninguém "
-                      "e contacte o banco pelo telefone oficial que já conhece.",
+    "explanation": "Não apresenta sinais típicos de fraude: não tem links nem pede dados, e aconselha a não "
+                   "partilhar o código. O alerta indica que os bancos enviam estes códigos mas nunca os pedem.",
+    "citations": ["1"],
+    "recommendation": "Se não fez esta compra, não partilhe o código e contacte o banco pelo telefone oficial.",
 }
 RAG_EXAMPLES = (
     (FRAUD_EXAMPLE_EXCERPT, FRAUD_EXAMPLE_SMS, FRAUD_EXAMPLE_ANSWER),
@@ -118,17 +115,21 @@ RAG_EXAMPLES = (
 )
 
 
-def format_excerpt(chunk: dict) -> str:
-    """«[ID] Organização · Título · data» seguido do texto do excerto."""
+def format_excerpt(number: int, chunk: dict) -> str:
+    """«[número] Organização · Título · data» seguido do texto do excerto.
+
+    Um número curto em vez do `chunk_id` («CTT-2024-03-27-cfa28e-C001»): as citações eram metade dos
+    tokens da resposta. `core.analysis.parse_answer` converte os números de volta em `chunk_id`.
+    """
     header_parts = [chunk["organization"], chunk["title"], chunk["publication_date"] or "sem data"]
     header = " · ".join(header_parts)
-    excerpt = f"[{chunk['chunk_id']}] {header}\n{chunk['text']}"
+    excerpt = f"[{number}] {header}\n{chunk['text']}"
     return excerpt
 
 
 def wrap_excerpts_and_sms(chunks: list[dict], sms_text: str) -> str:
     if chunks:
-        excerpts = "\n\n".join(format_excerpt(chunk) for chunk in chunks)
+        excerpts = "\n\n".join(format_excerpt(number, chunk) for number, chunk in enumerate(chunks, start=1))
     else:
         excerpts = "(nenhum excerto encontrado)"
     content = (f"{wrap_as_data('Excertos de alertas oficiais', excerpts)}\n\n{wrap_as_data('SMS a analisar', sms_text)}"

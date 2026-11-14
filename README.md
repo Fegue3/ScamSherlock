@@ -31,10 +31,13 @@ Sem GPU NVIDIA, o `llama-cpp-python` compila só para CPU e corre lá automatica
 
 Comparar os modelos: `python3 -m scripts.llm.benchmark_llm`.
 
-## 2. Experimentar e testar
+## 2. Usar, experimentar e testar
+
+Correr sempre **dentro da pasta `ScamSherlock`**: só aí o Streamlit lê `.streamlit/config.toml`
+(página só neste computador, sem telemetria).
 
 ```bash
-python3 -m scripts.llm.try_sms                     # analisar SMS no terminal (RAG + LLM)
+streamlit run app.py                               # interface (abre em http://localhost:8501)
 python3 -m rag.search "…"                          # pesquisar os chunks (TF-IDF)
 python3 -m pytest -q
 ```
@@ -43,9 +46,10 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 
 ## 3. Estrutura
 
+- `app.py`: interface Streamlit (só em localhost, sem telemetria: `.streamlit/config.toml`)
 - `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
-- `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (experimentar e comparar LLM).
+- `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
   **não entregar** (excluídos pelo `.gitignore`)

@@ -62,27 +62,33 @@ class LlamaCppGenerator(TextGenerator):
         self._model = None
 
     def generate(self, messages: list[ChatMessage], settings: GenerationSettings) -> str:
-        model = self._get_model()
+        model = self.load()
         request = self._build_request(messages, settings)
         completion = model.create_chat_completion(**request)
         generated_text = extract_generated_text(completion)
         return generated_text
 
-    def _get_model(self) -> Llama:
-        """Carrega o modelo só na primeira utilização (é lento e ocupa memória)."""
+    def load(self) -> Llama:
+        """Carrega o modelo para a GPU na primeira chamada (≈4 s) e reutiliza-o depois."""
         if self._model is None:
             self._model = self._load_model()
         return self._model
 
     def _load_model(self) -> Llama:
         ensure_model_file_exists(self._model_path)
-        model = Llama(
-            model_path=str(self._model_path),
-            n_ctx=config.LLM_CONTEXT_WINDOW_TOKENS,
-            n_gpu_layers=config.LLM_GPU_LAYERS,
-            seed=config.SEED,
-            verbose=False,
-        )
+        try:
+            model = Llama(
+                model_path=str(self._model_path),
+                n_ctx=config.LLM_CONTEXT_WINDOW_TOKENS,
+                n_gpu_layers=config.LLM_GPU_LAYERS,
+                seed=config.SEED,
+                verbose=False,
+            )
+        except ValueError as error:   # o llama.cpp não diz porquê; o caso habitual é a GPU já estar cheia
+            raise LLMUnavailableError(
+                f"Não foi possível carregar o modelo {self._model_path.name}. A causa mais comum é a memória da "
+                "GPU estar ocupada (por exemplo, outro ScamSherlock aberto noutro terminal): feche-o e tente de novo."
+            ) from error
         model.chat_handler = build_non_thinking_chat_handler(model)
         return model
 

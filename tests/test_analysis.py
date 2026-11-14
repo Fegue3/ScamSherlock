@@ -43,7 +43,7 @@ def test_retrieve_keeps_one_chunk_per_group_of_repeated_alerts():
 
 def test_prompt_has_excerpt_ids_and_the_sms_as_data():
     question = build_rag_messages(SMS, CHUNKS[:1])[-1]["content"]
-    assert "[CTT-A-C001] CTT · Alerta · 2025-01-01" in question
+    assert "[1] CTT · Alerta · 2025-01-01" in question
     assert f"<<<\n{SMS}\n>>>" in question
 
 
@@ -62,7 +62,7 @@ def test_sms_cannot_open_a_fake_system_turn():
 
 
 def test_invented_citations_are_removed():
-    answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["CTT-A-C001", "INVENTADO"],
+    answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["1", "9"],
                          "recommendation": "y"})
     analysis = parse_answer(answer, CHUNKS)
     assert analysis.citations == ["CTT-A-C001"]
@@ -77,7 +77,7 @@ def test_broken_answers_become_inconclusive(raw_answer):
 
 
 def test_odd_citation_and_null_fields_do_not_break_the_answer():
-    answer = json.dumps({"verdict": "fraudulent", "explanation": None, "citations": [{"id": "CTT-A-C001"}, "CTT-A-C001"]})
+    answer = json.dumps({"verdict": "fraudulent", "explanation": None, "citations": [{"id": 1}, 1, "[1]"]})
     analysis = parse_answer(answer, CHUNKS)
     assert analysis.citations == ["CTT-A-C001"]
     assert analysis.explanation == ""
@@ -97,8 +97,16 @@ def test_sms_input_is_validated():
 
 
 def test_analyse_gives_the_retrieved_excerpts_to_the_llm():
-    answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["CTT-A-C001"], "recommendation": "y"})
+    answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["1"], "recommendation": "y"})
     generator = FixedAnswerGenerator(answer)
     analysis = SmsAnalyser(generator, ChunkSearcher(CHUNKS)).analyse(SMS)
     assert analysis.verdict == "fraudulent"
-    assert analysis.excerpts[0]["chunk_id"] in generator.messages[-1]["content"]
+    assert analysis.excerpts[0]["text"] in generator.messages[-1]["content"]
+    assert analysis.citations == [analysis.excerpts[0]["chunk_id"]]     # «1» → chunk_id do 1.º excerto
+
+
+def test_analyse_announces_each_step_in_order():
+    answer = json.dumps({"verdict": "legitimate", "explanation": "x", "citations": [], "recommendation": "y"})
+    steps = []
+    SmsAnalyser(FixedAnswerGenerator(answer), ChunkSearcher(CHUNKS)).analyse(SMS, lambda step, excerpts: steps.append(step))
+    assert steps == ["retrieved", "generated"]

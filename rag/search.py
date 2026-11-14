@@ -85,7 +85,7 @@ class ChunkSearcher:
     """Índice TF-IDF sobre os chunks, construído uma vez e reutilizado em cada SMS."""
 
     def __init__(self, chunks: list[dict]):
-        self._chunks = chunks
+        self.chunks = chunks
         texts = [f"{chunk['title']}\n{chunk['text']}" for chunk in chunks]
         self._retriever = TfidfRetriever().fit(texts)
         # Alertas reformulados partilham o grupo; os restantes documentos são o seu próprio grupo.
@@ -99,7 +99,7 @@ class ChunkSearcher:
         """Os `top_k` chunks mais parecidos com a pergunta, no máximo um por grupo de alertas iguais."""
         candidates = self._retriever.search(query, config.RAG_CANDIDATE_POOL)
         best = collapse_results(candidates, self._groups, top_k)
-        results = [(self._chunks[index], score) for index, score in best]
+        results = [(self.chunks[index], score) for index, score in best]
         return results
 
 
