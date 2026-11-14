@@ -77,7 +77,7 @@ pt-PT reforçado por regras e por um exemplo de resposta.
 
 ## 5. Avaliação (último passo, depois de o sistema estar fechado)
 
-| Experiência | Pergunta | Comparação | Métricas (`evaluation/metrics.py`) |
+| Experiência | Pergunta | Comparação | Métricas (`sklearn.metrics` + Recall@k/MRR, feitas nesta fase) |
 |---|---|---|---|
 | E1 — Veredicto | O LLM acerta se a SMS é fraudulenta? | LLM sem fontes vs. LLM + RAG | Precision, recall e F1 da classe `fraudulent`, macro-F1, matriz de confusão; «inconclusivo» contado à parte |
 | E2 — Recuperação | O TF-IDF encontra o alerta certo? | — | Recall@k, Precision@k, MRR, usando como relevante o alerta de onde a SMS veio (sem anotação manual) |

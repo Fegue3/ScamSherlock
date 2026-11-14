@@ -48,6 +48,5 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 - `dataset/`: SMS reais de teste
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (experimentar e comparar LLM).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
-- `evaluation/`: métricas (veredicto do LLM, pesquisa) e verificação dos relatórios explicativos
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
   **não entregar** (excluídos pelo `.gitignore`)
