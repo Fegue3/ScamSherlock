@@ -34,8 +34,6 @@ def download_file(repo_id: str, filename: str) -> None:
 def download_llm(name: str) -> None:
     spec = config.LLM_MODELS[name]
     download_file(spec.repo_id, spec.filename)
-    if spec.vision_projector_filename is not None:
-        download_file(spec.repo_id, spec.vision_projector_filename)
 
 
 def main() -> None:
