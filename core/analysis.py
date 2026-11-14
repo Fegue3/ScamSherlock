@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import config
-from core.llm_local import GenerationSettings, LlamaCppGenerator, TextGenerator
+from core.llm_local import LlamaCppGenerator, TextGenerator
 from core.prompts import build_rag_messages
 from rag.search import ChunkSearcher
 
@@ -96,7 +96,7 @@ class SmsAnalyser:
         if on_step:
             on_step(STEP_RETRIEVED, excerpts)
         messages = build_rag_messages(text, excerpts)
-        raw_answer = self._generator.generate(messages, GenerationSettings())
+        raw_answer = self._generator.generate(messages)
         if on_step:
             on_step(STEP_GENERATED, excerpts)
         analysis = parse_answer(raw_answer, excerpts)
