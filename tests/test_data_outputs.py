@@ -50,7 +50,7 @@ def test_chunks_point_to_existing_documents_and_match_their_text(documents, chun
 
 
 def test_rag_index_does_not_contain_the_test_sms(chunks, messages):
-    """PRD §8.1: as SMS de teste não podem estar no que o RAG pesquisa."""
+    """PRD §3: as SMS de teste não podem estar no que o RAG pesquisa."""
     chunk_texts = [chunk["text"] for chunk in chunks]
     for message in messages:
         if len(message["text"]) >= MIN_SMS_CHARS_FOR_LEAK_CHECK:
