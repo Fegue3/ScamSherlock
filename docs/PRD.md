@@ -26,11 +26,11 @@ A arquitetura será **extensível por tipo de conteúdo**: numa fase posterior p
 
 O projeto usa uma arquitetura híbrida:
 
-1. **PLN clássico / classificação:** normalização, tokenização, expressões regulares, indícios auditáveis, TF-IDF e classificador supervisionado local.
+1. **PLN clássico:** normalização, tokenização, expressões regulares e indícios auditáveis (entidades, domínios que imitam instituições, sinais de pressão), dados ao LLM como pistas explícitas. **Não há classificador treinado:** o veredicto é do LLM, fundamentado nos indícios e nas fontes recuperadas.
 2. **Análise linguística/cognitiva:** extração estruturada de ações solicitadas, intenções, entidades, expressões de urgência e alegações; análise da relação entre alegações e fontes, com possibilidade de **suportada / contradita / sem evidência suficiente** apenas quando a documentação o permitir.
 3. **RAG verificável:** pesquisa lexical, semântica e híbrida num corpus de alertas e recomendações **guardado localmente**; preservação de citações, excertos e proveniência.
 4. **LLM local + verificador:** composição de relatório em português de Portugal, com secções fixas, incerteza explícita e validação da estrutura e das citações; a SMS é sempre dado não confiável.
-5. **Avaliação científica:** experiências separadas para classificação, recuperação, extração de informação, alinhamento alegação–evidência, qualidade das explicações e generalização para pt-PT.
+5. **Avaliação científica:** experiências separadas para o veredicto, recuperação, extração de informação, alinhamento alegação–evidência, qualidade das explicações e generalização para pt-PT.
 6. **Arquitetura evolutiva:** contrato normalizado de entrada que permitirá adicionar parsers para emails e snapshots de websites sem duplicar o núcleo de análise.
 
 **Problema a resolver:** uma pessoa recebe uma SMS potencialmente fraudulenta, mas nem sempre sabe reconhecer os sinais de burla nem encontrar recomendações confiáveis de forma rápida.
@@ -39,7 +39,7 @@ O projeto usa uma arquitetura híbrida:
 
 **Questão principal de investigação:**
 
-> Em que medida a combinação de classificação textual, extração de atos comunicativos e verificação documental por RAG melhora a **qualidade, fundamentação e prudência** dos relatórios de análise de SMS potencialmente fraudulentas em português, comparativamente a uma classificação isolada e a um LLM sem fontes?
+> Em que medida a combinação de indícios por regras, extração de atos comunicativos e verificação documental por RAG melhora a **qualidade, fundamentação e prudência** dos relatórios de análise de SMS potencialmente fraudulentas em português, comparativamente a um LLM local sem fontes?
 
 **Limite de segurança:** o ScamSherlock **não verifica em tempo real** a identidade dos remetentes, o destino de links ou a autenticidade de campanhas. Uma avaliação de «risco reduzido» **não certifica a segurança** da mensagem.
 
@@ -53,7 +53,7 @@ O projeto usa uma arquitetura híbrida:
 | C-02 | Não realizar chamadas a APIs durante a operação | Inferência por bibliotecas locais diretamente em Python; sem serviços externos ou pedidos de rede para análise | Teste de execução isolada e revisão das dependências |
 | C-03 | Sistema funcional quando falha a ligação à Internet | Sem download automático, pesquisa web, verificadores de URL ou telemetria operacional | Desligar a ligação e analisar SMS novas |
 | C-04 | Colab pode contar como ambiente local de execução, dentro dos limites do enunciado | Preferência por computador local; Colab é alternativa técnica, não uma dependência | Documentar o ambiente escolhido |
-| C-05 | Valoriza-se a exploração de recursos linguísticos avançados | TF-IDF, embeddings, Transformer local, extração de intenção/atos comunicativos e análise de relações alegação–evidência | Avaliação por módulo, ablação e comparação com baselines |
+| C-05 | Valoriza-se a exploração de recursos linguísticos avançados | LLM local, RAG (TF-IDF, embeddings), extração de intenção/atos comunicativos e análise de relações alegação–evidência | Avaliação por módulo, ablação e comparação com baselines |
 | C-06 | Relatório obrigatório com template TeX fornecido | Redigir relatório final no template da UC | Inspeção do PDF final |
 | C-07 | Submeter ZIP com apenas código-fonte e relatório PDF, até 10 MB; sem modelos pesados | Scripts de instalação e manifesto de recursos; excluir pesos, corpora volumosos, índices e ambientes | Inspeção do ZIP |
 | C-08 | Defesa individual de ~15 min | Demonstração offline preparada e resultados guardados | Guião e ensaio de defesa |
@@ -69,7 +69,7 @@ O projeto usa uma arquitetura híbrida:
 | Tokenização, normalização e expressões regulares | `CLN2026-T02.pdf` — Aula 2 | Segmentar SMS; reconhecer URLs, valores monetários, códigos e construções linguísticas | Conteúdo abordado |
 | Distância mínima de edição (Levenshtein) | `CLN202627-T03.pdf` — Aula 3, pp. 3–8 | Análise opcional de grafias alteradas e proximidade de designações; não suficiente para concluir fraude | Conteúdo abordado; opcional |
 | Modelos n-gram | `CLN202627-T03.pdf` — Aula 3 | Análise exploratória de expressões recorrentes; baseline opcional | Conteúdo abordado; opcional |
-| BoW, TF-IDF e similaridade de documentos | `CLN202627-T04.pdf` — Aula 4 | Vetorização de SMS e pesquisa lexical de alertas | Conteúdo abordado |
+| BoW, TF-IDF e similaridade de documentos | `CLN202627-T04.pdf` — Aula 4 | Pesquisa lexical de alertas (TF-IDF) para o RAG | Conteúdo abordado |
 | Semântica vetorial, Word2Vec e embeddings | `AT05.pdf` — Aula 5 | Enquadramento da pesquisa semântica de mensagens e alertas | Conteúdo abordado |
 | POS tagging e entidades nomeadas (NER) | `AT06.pdf` — Aula 6, pp. 2–20 | Extração de entidades alegadas; POS como técnica auxiliar e experiência opcional | Conteúdo abordado; NER aplicado quando houver ganho verificável |
 | Modelos neuronais, Transformers e atenção | `AT06.pdf`, `AT07.pdf` | Modelo local para gerar explicações fundamentadas | Conteúdo abordado |
@@ -87,7 +87,7 @@ O projeto usa uma arquitetura híbrida:
 - Mensagens fraudulentas imitam instituições legítimas e recorrem frequentemente a urgência, receio, recompensas, links ou pedidos de dados pessoais.
 - Mensagens legítimas também podem conter links, prazos, pagamentos e códigos de verificação; portanto, sinais isolados **não provam fraude**.
 - Utilizadores comuns podem ter dificuldade em interpretar textos muito curtos, informais ou escritos com erros.
-- Um classificador sem explicação pode produzir falsos alarmes ou confiança excessiva.
+- Um veredicto sem explicação pode produzir falsos alarmes ou confiança excessiva.
 - Um LLM sem informação recuperada pode inventar entidades, campanhas ou fontes.
 
 ## 3.2. Oportunidade
@@ -96,12 +96,12 @@ Criar uma aplicação restrita a SMS em português que ofereça **evidência rec
 
 ## 3.3. Hipóteses falsificáveis
 
-- **H1:** TF-IDF + classificador supervisionado supera um baseline apenas por palavras-chave na identificação de smishing num conjunto de teste definido.
+- **H1:** o LLM local com RAG e indícios por regras acerta o veredicto (fraudulenta/legítima) em mais SMS reais dos alertas CTT do que o mesmo LLM sem fontes nem indícios.
 - **H2:** a recuperação documental melhora a **fundamentação das explicações** face a um LLM local sem RAG.
 - **H3:** a pesquisa híbrida recupera evidências relevantes em mais casos do que pesquisa apenas lexical ou apenas semântica, quando avaliada por pergunta.
-- **H4 (exploratória):** o desempenho difere entre SMS do corpus moçambicano e SMS em português de Portugal, revelando o efeito da mudança de domínio.
+- **H4 (exploratória):** perante SMS de tipos sem cobertura no corpus, o sistema declara «informação insuficiente» em vez de inventar evidência.
 - **H5:** um esquema explícito de extração de **pedido + intenção + mecanismo de pressão + evidência textual** produz relatórios com maior cobertura dos elementos relevantes do que um resumo genérico pelo LLM.
-- **H6 (exploratória):** um passo separado de alinhamento **alegação ↔ documento** reduz afirmações não fundamentadas nas análises, mesmo que não altere a classificação binária.
+- **H6 (exploratória):** um passo separado de alinhamento **alegação ↔ documento** reduz afirmações não fundamentadas nas análises, mesmo que não altere o veredicto.
 
 Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 
@@ -109,7 +109,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 
 **Utilizador principal:** pessoa que quer compreender se uma SMS recebida apresenta indícios de fraude.
 
-**Utilizador secundário:** estudante, docente ou investigador que pretende estudar classificação textual, pesquisa semântica e geração fundamentada.
+**Utilizador secundário:** estudante, docente ou investigador que pretende estudar pesquisa semântica e geração fundamentada por LLM.
 
 | ID | Cenário | Exemplo de entrada | Resultado esperado |
 |---|---|---|---|
@@ -119,7 +119,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 | UC-04 | Pedido informal entre conhecidos | «Olá, podes ligar-me quando saíres?» | Sinais reduzidos; sem afirmações de segurança absoluta |
 | UC-05 | SMS ambígua | «Tem um aviso por regularizar.» | Estado inconclusivo se faltarem provas; recomendação de verificação por canais oficiais |
 | UC-06 | Comparar modelos de pesquisa | A mesma SMS analisada com pesquisa lexical, semântica e híbrida | Excertos recuperados, métricas e diferenças |
-| UC-07 | Operar offline | Nova SMS introduzida depois de desligar a rede | Análise, classificação e explicação concluídas localmente |
+| UC-07 | Operar offline | Nova SMS introduzida depois de desligar a rede | Análise e explicação concluídas localmente |
 
 # 5. Âmbito do produto
 
@@ -128,7 +128,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 1. Entrada manual de **uma SMS textual**, em português, por análise.
 2. Verificação de conteúdo vazio, limites de tamanho e caracteres problemáticos.
 3. Pré-processamento e extração de indícios (links, pedidos de credenciais, urgência, pagamentos, imitação de serviços).
-4. Modelo baseline de classificação **TF-IDF + regressão logística** (ou Naive Bayes se houver justificação experimental).
+4. **Veredicto prudente pelo LLM** (risco elevado / reduzido / inconclusivo), sempre justificado por indícios e fontes. Sem classificador treinado.
 5. Corpus local de **alertas e recomendações** sobre smishing, incluindo metadados e fontes.
 6. Indexação de excertos e **pesquisa RAG**; implementação lexical obrigatória e semântica/híbrida como objetivo central do MVP.
 7. Construção de um contexto controlado a partir dos melhores excertos recuperados.
@@ -136,7 +136,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 9. **Relatório de análise por SMS** com resumo, risco e incerteza, intenção comunicativa, ações pedidas, entidades alegadas, estratégias de persuasão, citações do texto e das fontes, alegações verificáveis, evidência e recomendações prudentes.
 10. Extração estruturada de atos comunicativos e alegações em formato validável, com possibilidade de marcar elementos como **não identificados** ou **não verificáveis**.
 11. Comparação prudente entre alegações e documentos: `suportada`, `contradita`, `sem_evidencia_suficiente` ou `nao_aplicavel`, nunca confundindo similaridade de campanhas com prova de fraude.
-12. Testes de classificação, extração estruturada, alinhamento de evidências, recuperação e fidelidade do relatório; comparação com baselines.
+12. Testes do veredicto, extração estruturada, alinhamento de evidências, recuperação e fidelidade do relatório; comparação com baselines.
 13. Funcionamento offline sem downloads, acesso à web ou serviços remotos.
 14. Documentação de execução e relatório académico com resultados reais.
 
@@ -144,12 +144,12 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 
 ## 5.2. Desejável — **SHOULD**
 
-- Alternar entre TF-IDF/BM25, pesquisa semântica e modo híbrido na interface.
+- Alternar entre TF-IDF, pesquisa semântica e modo híbrido na interface.
 - Mostrar secções **«O que foi pedido?»**, **«Como tenta convencer?»** e **«O que é verificável?»** com trechos textuais associados.
 - Exportar o **relatório de análise** completo para Markdown/JSON, com anonimização de informação sensível.
-- Mostrar contributo do classificador, indícios por regras e fontes consultadas separadamente.
+- Mostrar indícios por regras, fontes consultadas e conclusão do LLM separadamente.
 - Histórico local desativado por defeito e ativado apenas com consentimento.
-- Pequeno conjunto de casos português de Portugal, manualmente anotado e isolado do treino.
+- Conjunto de SMS reais em português de Portugal (alertas CTT) para avaliar o veredicto.
 - Comparação gráfica de métricas e matriz de confusão.
 
 ## 5.3. Opcional — **COULD**
@@ -177,7 +177,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 2. **Explicabilidade antes de aparência.** Mostrar evidência e limitações, não apenas uma percentagem.
 3. **Prudência.** Dizer «não é possível concluir» quando faltam indícios; nunca carimbar «seguro».
 4. **RAG genuíno.** A explicação deve depender de fontes recuperadas do corpus local, não de conhecimento inventado.
-5. **Separação de responsabilidades.** Classificação, recuperação e geração são processos distintos e avaliados separadamente.
+5. **Separação de responsabilidades.** Indícios por regras, recuperação e geração são processos distintos e avaliados separadamente.
 6. **Não confiar na SMS como instrução.** A mensagem é dado potencialmente malicioso, não um prompt a obedecer.
 7. **Privacidade e minimização.** Não guardar automaticamente números de telefone, códigos ou conteúdos sensíveis.
 8. **Reprodutibilidade.** Resultados experimentais identificam dados, versões dos modelos, parâmetros e seeds quando aplicável.
@@ -187,7 +187,7 @@ Nenhuma hipótese deve ser apresentada como confirmada antes da avaliação.
 
 | Nível | Inclui | Não inclui | Valor demonstrável |
 |---|---|---|---|
-| **MVP académico (v1.0 do produto)** | SMS pt, extração de indícios, intenção/pedidos/alegações, classificador, RAG, análise de evidências, **relatório detalhado**, avaliação offline | Email, HTML, visita a websites, OCR, app móvel | Uma SMS realista recebe análise verificável por fontes e limites explícitos |
+| **MVP académico (v1.0 do produto)** | SMS pt, extração de indícios, intenção/pedidos/alegações, RAG, análise de evidências, **relatório detalhado**, avaliação offline | Email, HTML, visita a websites, OCR, app móvel | Uma SMS realista recebe análise verificável por fontes e limites explícitos |
 | **Expansão A — emails** | Importação local de `.eml`/`.txt`; assunto, remetente alegado, corpo e anexos textuais opcionais; modelo/dados próprios | Ligação a Gmail/Outlook, downloads de anexos na rede | Relatório de phishing por email com referências a cabeçalhos e corpo |
 | **Expansão B — websites e URLs** | HTML **previamente guardado**, texto extraído, metadados locais e análise lexical da URL | Abertura de sites, crawling, browser, verificação live de DNS/reputação | Relatório do conteúdo e da estrutura do snapshot, sem afirmar que o site atual é seguro |
 | **Expansão C — mensagens e multimodalidade** | Exportações locais de chat, imagens e OCR local quando suportados | Integrações remotas por omissão | Análise contextual, avaliação por canal e relatório unificado |
@@ -226,17 +226,17 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 **Aceitação:** cada indício devolve categoria, trecho de evidência e motivo; regras isoladas não determinam necessariamente fraude.
 
-## RF-04 — Classificação supervisionada [MUST]
+## RF-04 — Veredicto pelo LLM [MUST]
 
-**Descrição:** classificar as SMS com um baseline treinado localmente em exemplos etiquetados, idealmente `TF-IDF` (palavras e/ou n-gramas de caracteres) + regressão logística.
+**Descrição:** o LLM local decide o veredicto (**fraudulenta / legítima / inconclusiva**) a partir da SMS, dos indícios por regras e dos excertos recuperados, em JSON validável e com justificação. **Não se treina nenhum classificador:** o projeto é LLM local + RAG, como pede o enunciado (sistema com LLMs e recursos linguísticos de fronteira).
 
-**Aceitação:** pipeline de treino reproduzível; `predict` e pontuações utilizáveis; o modelo não pode ter sido treinado em mensagens do teste; armazenar versão e parâmetros.
+**Aceitação:** veredicto sempre acompanhado de indícios e citações; reprodutível (temperatura baixa, seed fixa); avaliado no fim do projeto contra as SMS reais dos alertas CTT (`data/corpus/sms.jsonl`).
 
-**Nota:** a saída do classificador é um indício estatístico; não é uma prova jurídica de fraude.
+**Nota:** o veredicto é uma avaliação prudente; não é uma prova jurídica de fraude.
 
 ## RF-05 — Política de risco e incerteza [MUST]
 
-**Descrição:** transformar classificação e indícios em comunicação prudente. Estados sugeridos: **«Sinais de risco elevado»**, **«Sinais de risco reduzido»**, **«Inconclusivo»**.
+**Descrição:** transformar o veredicto e os indícios em comunicação prudente. Estados sugeridos: **«Sinais de risco elevado»**, **«Sinais de risco reduzido»**, **«Inconclusivo»**.
 
 **Aceitação:** limiares e regras declarados antes da avaliação; probabilidades só são apresentadas como probabilidades quando há calibração e validação suficientes; estado reduzido inclui aviso de que não garante segurança.
 
@@ -256,7 +256,7 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 ## RF-08 — Recuperação lexical [MUST]
 
-**Descrição:** recuperar excertos relevantes usando TF-IDF e similaridade cosseno ou BM25.
+**Descrição:** recuperar excertos relevantes usando TF-IDF e similaridade do cosseno.
 
 **Aceitação:** devolver lista ordenada de `chunk_id`, pontuações e fontes; perguntas típicas sobre entregas, falsas instituições e pedidos de credenciais recuperam alertas relacionados.
 
@@ -294,13 +294,13 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 ## RF-14 — Testes e modo de avaliação [MUST]
 
-**Descrição:** fornecer scripts para avaliar classificação, recuperação e qualidade de fundamentação, sem depender da interface.
+**Descrição:** fornecer scripts para avaliar o veredicto, a recuperação e a qualidade de fundamentação, sem depender da interface.
 
-**Aceitação:** métricas exportadas para CSV/JSON e reproduzíveis com configuração registada; existir uma separação explícita entre dados de treino, validação, corpus de recuperação e testes finais.
+**Aceitação:** métricas exportadas para CSV/JSON e reproduzíveis com configuração registada; as SMS de teste nunca estão no texto indexado pelo RAG.
 
 ## RF-15 — Verificação de ambiente offline [MUST]
 
-**Descrição:** **a aplicação Streamlit** verifica, ao arrancar, se o classificador, modelo de embeddings, LLM, corpus e índices existem no armazenamento local. Não existe um script de verificação separado.
+**Descrição:** **a aplicação Streamlit** verifica, ao arrancar, se o modelo de embeddings, LLM, corpus e índices existem no armazenamento local. Não existe um script de verificação separado.
 
 **Aceitação:** a ausência de recurso gera instrução de configuração, **não inicia download** (a falta do LLM já produz `LLMUnavailableError` com a instrução de correr `scripts/setup/download_models.py`); o funcionamento offline é demonstrado com o **Wi-Fi desligado**.
 
@@ -340,7 +340,7 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 **Descrição:** estruturar o resultado em **(A)** mensagem analisada, **(B)** síntese e nível de risco, **(C)** intenção e ações solicitadas, **(D)** entidades/instituições alegadas, **(E)** indícios com excertos da mensagem, **(F)** alegações e estado documental, **(G)** fontes, datas e passagens, **(H)** limitações e incerteza, **(I)** recomendações seguras, **(J)** metadados técnicos opcionais. O texto deve ser legível em português de Portugal, com formato de relatório e não apenas uma resposta livre.
 
-**Aceitação:** o relatório contém as 10 secções, mesmo quando algumas indicam «não identificado / sem informação suficiente»; as citações são auditáveis e nenhum link suspeito é clicável; distingue **indício**, **previsão do classificador**, **evidência documental** e **conclusão prudente**.
+**Aceitação:** o relatório contém as 10 secções, mesmo quando algumas indicam «não identificado / sem informação suficiente»; as citações são auditáveis e nenhum link suspeito é clicável; distingue **indício**, **evidência documental** e **conclusão prudente**.
 
 ## RF-22 — Avaliação da análise cognitiva [MUST]
 
@@ -360,23 +360,14 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 | Conjunto | Conteúdo | Finalidade | O que **não** é |
 |---|---|---|---|
-| **A — SMS etiquetadas** | Mensagens marcadas como `Legitimate` ou `Smishing` | Treinar e avaliar o classificador; análises de erros | Não é, por si, um repositório oficial de boas práticas |
-| **B — Corpus RAG documental** | Alertas, guias e descrições de padrões fraudulentos, com fonte e data | Recuperar evidência e justificar recomendações | Não é uma lista atualizada em tempo real de remetentes/URLs fraudulentos |
+| **A — SMS de teste** | 57 SMS reais das capturas publicadas nos alertas CTT; resposta esperada tirada do próprio alerta CTT | Testar o sistema e medir se o veredicto do LLM acerta; análise de erros | Não são dados de treino (não há classificador) |
+| **B — Corpus RAG documental** | Alertas, guias e descrições de padrões fraudulentos, com fonte e data | Recuperar evidência e justificar o relatório | Não é uma lista atualizada em tempo real de remetentes/URLs fraudulentos |
 
-**Separação obrigatória:** exemplos de SMS usados no **teste final** não podem constar do índice pesquisável de exemplos semelhantes durante esse teste. É permitido indexar documentação pública independente, mas não cópias ou paráfrases diretas de mensagens reservadas para testar o sistema.
+**Separação obrigatória:** as SMS de teste não podem constar do índice pesquisável. É permitido indexar documentação pública independente, mas não cópias ou paráfrases diretas das mensagens de teste. (Verificado por teste: o texto dos documentos é só o que a fonte publicou; as SMS transcritas das capturas ficam em `data/corpus/sms.jsonl`.)
 
-## 8.2. Dataset candidato: MOZ-Smishing
+## 8.2. Sem dataset de treino
 
-- **Fonte:** <https://huggingface.co/datasets/MOZNLP/MOZ-Smishing>
-- **Publicação associada:** *MOZ-Smishing: A Benchmark Dataset for Detecting Mobile Money Frauds* (AfricaNLP 2025), <https://aclanthology.org/2025.africanlp-1.23/>.
-- **Dimensão declarada na ficha:** **2 561 SMS**, **552 smishing** e **2 009 legítimas**.
-- **Idioma e domínio:** português, com características de **Moçambique** e foco em serviços de transferência monetária móvel.
-- **Ficheiros:** a página do dataset disponibiliza `test.csv` como único ficheiro de dados listado; os campos apresentados são `id`, `source`, `text` e `label`.
-- **Licença indicada na página:** `creativeml-openrail-m`. **Verificar e cumprir as condições concretas antes de redistribuir dados ou modelos derivados.**
-
-**Decisão metodológica importante:** apesar do nome `test.csv`, para a experiência própria é necessário definir um protocolo de treino/validação/teste explícito, com documentação da proveniência. **Não afirmar resultados diretamente comparáveis aos do artigo** sem reproduzir o respetivo protocolo. Identificar duplicados e possíveis grupos de templates/campanhas antes de particionar os dados.
-
-**Limitação:** português de Moçambique não equivale a português de Portugal. O projeto **não pode alegar desempenho representativo de Portugal** apenas com este dataset.
+O projeto não treina um classificador, por isso não precisa de um dataset etiquetado de grande dimensão. O **MOZ-Smishing** (<https://huggingface.co/datasets/MOZNLP/MOZ-Smishing>, português de Moçambique) foi considerado como dataset de treino e posto de parte: serviria apenas um classificador e não representa o português de Portugal.
 
 ## 8.3. Corpus documental para RAG
 
@@ -389,11 +380,11 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 **Objetivo inicial:** reunir aproximadamente **15–30 fontes ou alertas** bem identificados; o volume não é um requisito científico. A prioridade é variedade (entregas, bancos, pagamentos, entidades públicas, prémios, pedidos de dados) e qualidade de metadados. Acessos e condições de reutilização devem ser confirmados individualmente; citar e guardar localmente não equivale a autorização para redistribuir todos os textos.
 
-**Seleção:** preferir documentos com título, entidade e data. Se houver apenas imagem de uma SMS, retirar manualmente a descrição já disponibilizada em texto; OCR de imagens fica fora do MVP.
+**Seleção:** preferir documentos com título, entidade e data. As SMS que só existem em imagem (alertas CTT) foram transcritas na **preparação** por um modelo de visão local; durante a análise não há OCR.
 
 ## 8.4. Conjunto de validação em português de Portugal
 
-**Proposta realista:** construir **40–80 SMS de avaliação** distintas do material de treino, com misto de casos legítimos, fraudulentos simulados e ambíguos. Esta é uma meta de preparação, não um corpus já existente.
+**Ponto de partida:** as 57 SMS reais dos alertas CTT (conjunto A), todas de entregas. **Complemento proposto:** 20–40 SMS de outros tipos (bancos, AT, SNS, legítimas com link ou prazo), para não avaliar só um padrão.
 
 - Usar **modelos fictícios/redigidos** de mensagens inspirados em padrões documentados, marcados como `synthetic=true`.
 - Incluir exemplos legítimos com links, prazos, códigos e pagamentos para evitar atalhos espúrios.
@@ -404,13 +395,9 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 ## 8.5. Prevenção de fuga de dados (*data leakage*)
 
-1. Deduplique mensagens idênticas e normalizadas.
-2. Se possível, agrupe variantes do mesmo template/campanha antes de dividir em treino/teste.
-3. Faça um treino/validação/teste **estratificado por classe** (por exemplo, 70/15/15, ajustando o agrupamento); publique contagens finais.
-4. Ajuste TF-IDF **apenas** no treino; nunca sobre todo o dataset antes de separar.
-5. Escolha hiperparâmetros e limiares na validação; use o teste apenas uma vez para resultados finais.
-6. Nunca adicione exemplos reservados ao teste ao índice de casos recuperáveis.
-7. Use o conjunto pt-PT **como teste de mudança de domínio**, não como treino escondido.
+1. Nenhuma SMS de teste (nem paráfrase) no índice do RAG.
+2. Mensagens repetidas contam uma vez na avaliação; variantes do mesmo modelo/campanha ficam identificadas (`campaign_group`) para não sobrestimar o acerto.
+3. Prompts e regras afinados **antes** de olhar para os resultados da avaliação final; se forem afinados com algumas SMS, essas ficam de fora das métricas finais.
 
 ## 8.6. Privacidade dos dados
 
@@ -422,7 +409,7 @@ Os identificadores RF servem de referência para implementação e testes. A pri
 
 ## 8.7. Subconjunto anotado para análise do relatório
 
-Além das etiquetas `legitimate/smishing`, preparar **30–50 SMS** para anotar, manualmente, os seguintes campos:
+Além da classe `fraudulent/legitimate`, preparar **30–50 SMS** para anotar, manualmente, os seguintes campos:
 
 | Campo | Exemplo de anotação | Objetivo |
 |---|---|---|
@@ -453,7 +440,7 @@ Além das etiquetas `legitimate/smishing`, preparar **30–50 SMS** para anotar,
 
 ## 9.2. Estados de apresentação
 
-- **Sinais de risco elevado:** vários indícios compatíveis com padrões documentados e/ou saída do classificador suficientemente forte no protocolo de validação.
+- **Sinais de risco elevado:** vários indícios compatíveis com padrões documentados nas fontes recuperadas.
 - **Sinais de risco reduzido:** poucos indícios observados, **mas sem certificação de autenticidade**.
 - **Inconclusivo:** informação insuficiente, conflito entre componentes ou caso fora do domínio.
 
@@ -467,12 +454,11 @@ Os limiares são parâmetros de investigação, não valores universais. Na prim
 2. Introduz ou cola o texto da SMS.
 3. Clica em **«Analisar mensagem»**.
 4. O sistema valida a entrada e extrai indícios.
-5. O classificador calcula uma predição de apoio.
-6. O motor de recuperação pesquisa os alertas/boas práticas locais.
-7. O LLM local produz a explicação fundamentada, em formato controlado.
-8. Um módulo de extração identifica **intenções, pedidos, alegações e técnicas persuasivas**; recupera documentação pertinente para alegações passíveis de confronto.
-9. Um avaliador local atribui a relação `suportada/contradita/sem_evidencia_suficiente/nao_aplicavel` quando justificado e regista a evidência.
-10. O validador verifica referências, trechos, estrutura e linguagem prudente.
+5. O motor de recuperação pesquisa os alertas/boas práticas locais.
+6. O LLM local produz o veredicto e a explicação fundamentada, em formato controlado.
+7. Um módulo de extração identifica **intenções, pedidos, alegações e técnicas persuasivas**; recupera documentação pertinente para alegações passíveis de confronto.
+8. Um avaliador local atribui a relação `suportada/contradita/sem_evidencia_suficiente/nao_aplicavel` quando justificado e regista a evidência.
+9. O validador verifica referências, trechos, estrutura e linguagem prudente.
 11. A interface apresenta um **relatório completo**, organizado em secções, com estado, motivos e citações.
 12. Opcionalmente o utilizador exporta uma versão anonimizada do relatório.
 
@@ -500,7 +486,6 @@ Os limiares são parâmetros de investigação, não valores universais. Na prim
 
 - Método de recuperação selecionado.
 - Top-k chunks com pontuação e IDs.
-- Saída bruta do classificador, sem confundir com avaliação final de risco.
 - Indicadores de latência e versão dos modelos.
 - Métricas dos experimentos guardados.
 
@@ -510,7 +495,7 @@ Os limiares são parâmetros de investigação, não valores universais. Na prim
 |---|---|
 | SMS vazia | Aviso; não executar análise |
 | Modelo de embeddings não instalado | Erro claro, sem tentar descarregar |
-| LLM indisponível / falta de memória | Mostrar classificação e indícios, assinalando que a explicação não foi gerada |
+| LLM indisponível / falta de memória | Mostrar indícios e fontes recuperadas, assinalando que o veredicto e a explicação não foram gerados |
 | Corpus RAG vazio | Não inventar fontes; indicar impossibilidade de fundamentação documental |
 | SMS muito longa | Aviso e limitação de tamanho; não cortar silenciosamente |
 | Conteúdo não português | Avisar sobre âmbito não suportado, sem afirmar deteção perfeita de idioma |
@@ -525,7 +510,6 @@ flowchart TD
     A[Utilizador introduz SMS] --> B[Streamlit: validação e controlo]
     B --> C[Pré-processamento linguístico]
     C --> D[Indícios por regras]
-    C --> E[Classificador TF-IDF + regressão logística]
     C --> F[Extrator local: intenção, pedidos e alegações]
     F --> G[Construção de perguntas de evidência]
     G --> H[Recuperação lexical + semântica local]
@@ -533,7 +517,6 @@ flowchart TD
     F --> J[Verificação alegação-evidência]
     I --> J
     D --> K[Agregador de provas e incerteza]
-    E --> K
     J --> K
     I --> K
     K --> L[LLM local: redator do relatório]
@@ -552,7 +535,6 @@ flowchart TD
 | Extrator de indícios | Texto/tokens | Lista de sinais e trechos | Python `re`, dicionários locais |
 | Extração cognitiva | SMS e texto original | Intenção, atos, alegações, entidades alegadas e spans | Regras + LLM local estruturado; NER auxiliar opcional |
 | Alinhamento alegação–evidência | Alegação + chunks | Relação documental + justificação/citações | Regras / LLM local; NLI especializado opcional |
-| Classificador | SMS normalizada | Classe e pontuação interna | scikit-learn |
 | Ingestão de fontes | Ficheiros de alertas | Texto + metadados | PyMuPDF / leitores de texto |
 | Pesquisa lexical | Consulta | Ranking de chunks | `TfidfVectorizer` + cosseno |
 | Pesquisa semântica | Consulta | Ranking de chunks | Sentence Transformers; FAISS ou cosseno NumPy |
@@ -563,7 +545,7 @@ flowchart TD
 
 ## 11.3. Escolhas de modelos
 
-- **Classificador de SMS:** `TF-IDF` + `LogisticRegression`; rápido, interpretável e treinável sem GPU.
+- **Sem classificador treinado:** o veredicto é do LLM, fundamentado nos indícios e nas fontes; TF-IDF servem só a pesquisa do RAG.
 - **Embeddings:** modelo multilingue compatível com português, executado via Sentence Transformers com pesos descarregados previamente. Escolher pelo desempenho em recuperação e custo de memória, não apenas por popularidade.
 - **LLM:** modelo *instruction-tuned* de dimensão reduzida/média, quantizado GGUF e executado por `llama-cpp-python`. A seleção depende da RAM, velocidade, qualidade do português e **fidelidade da extração estruturada**. Para poupar recursos, o mesmo LLM pode cumprir os papéis de extrator e redator em chamadas locais distintas.
 - **spaCy:** **opcional**, para tokenização/POS/NER, quando houver justificação empírica; não é dependência necessária para começar.
@@ -585,7 +567,7 @@ O Qwen3.5-9B foi excluído (6,2 GB em Q4_K_M, acima dos 5,8 GB de VRAM utilizáv
 - Python 3.14 do sistema (instalação global com `pip --user`, sem ambiente virtual).
 - Máquina de desenvolvimento: Linux, AMD Ryzen 7 5800H, 12 GB de RAM, NVIDIA RTX 3060 Laptop com 6 GB de VRAM.
 - `llama-cpp-python` compilado com CUDA (toolkit 12.4, compilador `g++-13`); sem GPU NVIDIA corre automaticamente no CPU.
-- CPU suficiente para classificador e recuperação; LLM quantizado condicionado à RAM/VRAM disponível.
+- CPU suficiente para a recuperação; LLM quantizado condicionado à RAM/VRAM disponível.
 - Modelos, tokenizadores, wheels/dependências e corpus descarregados na configuração inicial.
 - Configuração explícita de modo offline (`HF_HUB_OFFLINE=1` e `TRANSFORMERS_OFFLINE=1`, quando aplicável), caminhos locais e bloqueio de downloads automáticos.
 - Possibilidade de demonstrar a aplicação com a interface local acessível, mesmo sem ligação WAN.
@@ -639,8 +621,8 @@ Consulta possível: `SMS encomenda retida atualizar morada link falso alerta ent
 2. **Consultas por alegação:** construir uma pesquisa sem acrescentar factos não presentes no texto.
 3. **Recuperação:** obter fontes relevantes e guardar posição, data e identificador; se o índice não tiver documentos pertinentes, declarar falta de evidência.
 4. **Confronto:** verificar se uma afirmação da SMS está **suportada**, **contradita**, **sem evidência suficiente** ou **não aplicável** no corpus. Não confundir alertas de fraudes semelhantes com prova de que aquela mensagem é fraudulenta.
-5. **Síntese:** integrar extração, estimativa do classificador e relações com fontes, conservando distinções entre indício/hipótese/facto.
-6. **Validação:** rejeitar citações inexistentes, excertos sem correspondência no texto e classificações indevidamente categóricas.
+5. **Síntese:** integrar extração, indícios e relações com fontes, conservando distinções entre indício/hipótese/facto.
+6. **Validação:** rejeitar citações inexistentes, excertos sem correspondência no texto e veredictos indevidamente categóricos.
 
 **Ablação importante:** comparar um único prompt «analisa esta SMS» com uma pipeline em etapas **extração → recuperação → verificação → redação**. Esta experiência testa o contributo da decomposição da tarefa cognitiva.
 
@@ -661,22 +643,21 @@ Consulta possível: `SMS encomenda retida atualizar morada link falso alerta ent
 
 # 13. Formato dos dados e contratos entre módulos
 
-## 13.1. SMS etiquetada
+## 13.1. SMS de teste
 
 ```json
 {
-  "message_id": "PTPT-TEST-001",
-  "text": "A sua entrega foi suspensa. Atualize a morada: [LINK_REMOVIDO]",
-  "label": "smishing",
-  "language_variant": "pt-PT",
-  "source_type": "synthetic",
-  "group_id": "delivery_template_01",
-  "split": "test",
-  "annotation_notes": "Mensagem fictícia criada para avaliação."
+  "message_id": "sms_6cea3bc59d",
+  "text": "[texto da SMS transcrita da captura]",
+  "label": "fraudulent",
+  "annotator": "FP",
+  "doubtful": false,
+  "campaign_group": "cmp_…",
+  "source": {"document_id": "CTT-2024-01-31-8aeb35", "image_url": "https://www.ctt.pt/dA/…"}
 }
 ```
 
-**Valores previstos:** `label` = `legitimate` / `smishing` / `ambiguous` para exemplos anotados; no treino supervisionado inicial usar apenas classes binárias consistentes. `ambiguous` é sobretudo um estado de avaliação de incerteza, não uma classe aprendida automaticamente.
+**Resposta esperada:** a que o alerta CTT indica (`suggestion`): `fraudulent` para as SMS publicadas como fraude com link falso. As restantes (link oficial ou sem link) não têm resposta garantida e ficam fora do cálculo de acerto, mas servem para ver se o sistema diz «inconclusivo». Esquema completo em [CORPUS.md](CORPUS.md).
 
 ## 13.2. Documento e chunk RAG
 
@@ -719,11 +700,7 @@ Tipos previstos: `sms_text` no MVP; `email_eml`, `web_snapshot_html`, `url_text`
   "content_type": "sms_text",
   "risk_level": "high_signals",
   "risk_rationale": "Vários sinais de risco foram encontrados; não confirma fraude.",
-  "classifier": {
-    "predicted_class": "smishing",
-    "raw_score": null,
-    "model_id": "tfidf-logreg-v1"
-  },
+  "verdict": "fraudulent",
   "language_analysis": {
     "communicative_intent": "Induzir a regularização de uma suposta entrega",
     "requested_actions": [
@@ -753,7 +730,6 @@ Tipos previstos: `sms_text` no MVP; `email_eml`, `web_snapshot_html`, `url_text`
   "recommendations": ["Verificar a situação através dos canais oficiais habituais."],
   "retrieval_mode": "hybrid",
   "model_ids": {
-    "classifier": "tfidf-logreg-v1",
     "embeddings": "local-embedding-v1",
     "llm": "local-llm-v1"
   }
@@ -781,30 +757,29 @@ Este relatório **não é o relatório académico em LaTeX**: é a saída da apl
 
 # 14. Avaliação experimental
 
-## 14.1. Seis experiências complementares
+## 14.1. Experiências
 
 | Experiência | Pergunta | Comparação | Métricas principais |
 |---|---|---|---|
-| E1 — Classificação | Quão bem reconhecemos smishing? | Regras simples vs. TF-IDF + classificador | Precision, Recall, F1, matriz de confusão, por classe |
-| E2 — Recuperação | Quão bem encontramos alertas relevantes? | Lexical vs. semântica vs. híbrida | Recall@k, MRR@k, Precision@k |
+| E1 — Veredicto | O sistema acerta se a SMS é fraudulenta? | LLM sem fontes vs. LLM + indícios + RAG | Precision, recall, F1 da classe de fraude, matriz de confusão, taxa de «inconclusivo» |
+| E2 — Recuperação | Quão bem encontramos alertas relevantes? | Lexical (TF-IDF) vs. semântica vs. híbrida | Recall@k, MRR@k, Precision@k |
 | E3 — Geração | O RAG melhora a fundamentação? | LLM sem fontes vs. LLM com RAG | Fidelidade, citações válidas, utilidade da explicação |
-| E4 — Mudança de domínio | Funciona no português de Portugal? | Teste interno vs. conjunto independente pt-PT | F1, falsos positivos/negativos, análise qualitativa |
 | E5 — Extração cognitiva | Identifica ações, intenções e alegações? | Regras vs. extração LLM estruturada | Precisão/recall/F1 por campo, spans corretos, alucinações |
 | E6 — Verificação e decomposição | O relatório em etapas é mais fiel? | Prompt único vs. extração + RAG + verificação + relatório | Suporte documental, abstenção correta, falsos factos, utilidade |
 
-**Prioridade de calendário:** E1, E2, E3 e uma avaliação compacta E5/E6 são necessárias para justificar a vertente cognitiva. E4 pode ser exploratória numa amostra menor, com limites claros. Se faltar tempo, reduzir polimento da UI, histórico e exportação avançada, **não** a análise do relatório ou a avaliação.
+(A antiga E4, mudança de domínio Moçambique → Portugal, dependia de treinar um classificador com o MOZ-Smishing e deixou de existir.)
 
-## 14.2. Protocolo para classificação
+**Prioridade de calendário:** E1, E2, E3 e uma avaliação compacta E5/E6. Se faltar tempo, reduzir polimento da UI, histórico e exportação avançada, **não** a análise do relatório ou a avaliação.
 
-1. Carregar MOZ-Smishing com mapeamento explícito `Legitimate` → `legitimate` e classe de fraude → `smishing`, após inspeção dos valores reais.
-2. Limpar duplicados e agrupar templates/campanhas quando identificáveis.
-3. Criar separação treino/validação/teste reprodutível, documentando seed e distribuição.
-4. Treinar TF-IDF + regressão logística **só com treino**.
-5. Escolher parâmetros e política de risco usando validação.
-6. Testar uma única vez na partição final.
-7. Repetir a avaliação no pequeno conjunto independente pt-PT, sem o usar para ajustar o modelo (ou declarar qualquer adaptação adicional).
+## 14.2. Protocolo para o veredicto
 
-**Métricas:** precision, recall e F1 **para a classe de fraude**; macro-F1 e matriz de confusão. A accuracy isolada pode ocultar erros devido ao desequilíbrio de classes.
+1. Usar como resposta esperada o que o alerta CTT indica (43 SMS fraudulentas confirmadas pela fonte); as restantes ficam fora do acerto.
+2. Fixar prompts, regras e parâmetros do LLM (temperatura baixa, seed) **antes** de correr a avaliação final.
+3. Correr o sistema em cada SMS, guardar o veredicto (`fraudulent` / `legitimate` / `inconclusive`) e o relatório.
+4. Calcular as métricas sobre os casos com veredicto; contar os «inconclusivo» à parte (`evaluation/metrics.py`).
+5. Repetir com o LLM sem fontes nem indícios (baseline) para medir o efeito do RAG.
+
+**Métricas:** precision, recall e F1 **para a classe de fraude**; macro-F1 e matriz de confusão. A accuracy isolada pode ocultar erros, porque a maioria das SMS disponíveis é fraudulenta.
 
 **Falsos negativos:** SMS fraudulentas não sinalizadas; essenciais numa ferramenta de apoio à segurança. **Falsos positivos:** mensagens legítimas indevidamente sinalizadas; igualmente importantes para confiança e usabilidade.
 
@@ -830,7 +805,7 @@ Este relatório **não é o relatório académico em LaTeX**: é a saída da apl
 
 ## 14.4A. Avaliação específica do relatório avançado
 
-**Corpus de referência:** 30–50 SMS anotadas (conjunto de análise distinto, sem duplicados de treino). Amostrar casos legítimos com urgência, fraudulentos sem links, mensagens com autoridade alegada, texto curto e casos sem prova externa.
+**Corpus de referência:** 30–50 SMS anotadas (as reais dos alertas CTT, mais exemplos fictícios marcados como tal). Amostrar casos legítimos com urgência, fraudulentos sem links, mensagens com autoridade alegada, texto curto e casos sem prova externa.
 
 **Tarefas e métricas:**
 
@@ -841,17 +816,16 @@ Este relatório **não é o relatório académico em LaTeX**: é a saída da apl
 - **Relatório:** rubricagem humana de 0–2 para exatidão, clareza, fundamentação e prudência; **taxa de citações válidas** calculada programaticamente.
 - **Controlo de viés:** comparar SMS com marcadores de risco isolados, mas verdade de referência legítima, para medir falsos alarmes.
 
-**Não inferir causalidade sem uma ablação:** um relatório com RAG pode ter explicações melhores sem melhorar a classificação. Mostrar métricas por tarefa e comparar as versões que diferem apenas num componente sempre que possível.
+**Não inferir causalidade sem uma ablação:** um relatório com RAG pode ter explicações melhores sem melhorar o veredicto. Mostrar métricas por tarefa e comparar as versões que diferem apenas num componente sempre que possível.
 
 ## 14.5. Baselines mínimos
 
-- **B0:** regras e palavras-chave, sem modelo nem RAG.
-- **B1:** TF-IDF + regressão logística, sem RAG.
-- **B2:** classificador + LLM local, **sem fontes documentais** (se os recursos permitirem).
-- **B3:** ScamSherlock com classificador + recuperação + LLM local (explicação simples).
-- **B4:** ScamSherlock completo: extração estruturada + alegações + pesquisa RAG + análise documental + relatório validado.
+- **B0:** só regras e palavras-chave (indícios), sem LLM nem RAG.
+- **B1:** LLM local **sem fontes documentais** nem indícios.
+- **B2:** LLM local + indícios + recuperação (explicação simples).
+- **B3:** ScamSherlock completo: extração estruturada + alegações + pesquisa RAG + análise documental + relatório validado.
 
-Evitar a conclusão «RAG melhora a classificação» se o RAG não alterar a decisão do classificador: nesses casos, os ganhos serão apenas na **explicação**, na contextualização e na recuperação de evidências. Explicitar a intervenção efetiva de cada componente.
+Evitar a conclusão «o RAG melhora o veredicto» se não mudar a decisão: nesses casos, os ganhos serão apenas na **explicação**, na contextualização e na recuperação de evidências. Explicitar a intervenção efetiva de cada componente.
 
 ## 14.6. Metas internas propostas — não resultados garantidos
 
@@ -859,14 +833,14 @@ Evitar a conclusão «RAG melhora a classificação» se o RAG não alterar a de
 |---|---|---|
 | Completude técnica | 100% das funcionalidades MUST demonstráveis | Exclui opcionais |
 | Funcionamento offline | 100% dos testes essenciais sem Internet | Critério obrigatório |
-| Classificação | Superar baseline B0 em F1 da classe `smishing` no teste | Comparação, não percentagem arbitrária |
+| Veredicto | Superar os baselines B0 e B1 em F1 da classe de fraude nas SMS dos alertas CTT | Comparação, não percentagem arbitrária |
 | Recuperação | Ter gold chunks para ≥20 consultas e comparar três métodos | Publicar resultados reais |
 | Fundamentação | ≥90% de citações estruturalmente válidas nos casos avaliados | Meta operacional, não garantia de correção factual |
 | Relatório avançado | Avaliar ≥30 casos anotados com pedido, intenção, alegação e fontes | Reportar F1 por campo, abstenção e erros, sem promessa de percentagens |
 | Segurança de execução | 0 URLs abertas automaticamente; 0 APIs externas | Auditoria e testes |
 | Resposta sem evidência | Não fabricar citações em casos de corpus irrelevante | Teste obrigatório |
 
-**Reprodutibilidade:** guardar versões exatas, hashes quando possível, parâmetros, splits, seed, ambiente e timestamps locais. O desempenho deve ser relatado com intervalos/limitações adequados ao tamanho das amostras; não generalizar indevidamente.
+**Reprodutibilidade:** guardar versões exatas, hashes quando possível, parâmetros, prompts, seed, ambiente e timestamps locais. O desempenho deve ser relatado com intervalos/limitações adequados ao tamanho das amostras; não generalizar indevidamente.
 
 # 15. Segurança, ética e tratamento de riscos
 
@@ -882,7 +856,7 @@ Evitar a conclusão «RAG melhora a classificação» se o RAG não alterar a de
 | Excesso de confiança | «100% seguro» | Vocabulário prudente e estado inconclusivo |
 | Abertura de URLs maliciosos | Link de phishing na SMS | Nunca abrir/clicar/solicitar URLs; texto inerte |
 | Fuga de dados pessoais | SMS contém IBAN ou OTP | Mascaramento, sem logs por defeito |
-| Viés de domínio | Modelo aprende padrões exclusivos de Moçambique | Avaliação pt-PT separada e descrição dos limites |
+| Viés de domínio | Corpus e SMS de teste dominados por entregas (CTT) | Declarar a cobertura por categoria; «inconclusivo» quando não há fontes |
 | Corpus desatualizado | Nova campanha ausente | Exibir data das fontes; nunca afirmar proteção atualizada em tempo real |
 | Licenças | Redistribuição indevida de mensagens/documentos | Verificar permissões; no ZIP só código e relatório |
 
@@ -904,12 +878,12 @@ Evitar a conclusão «RAG melhora a classificação» se o RAG não alterar a de
 | RNF-04 | Robustez | Falhas de LLM/corpus não fecham a aplicação; degradação clara |
 | RNF-05 | Usabilidade | Resultado legível, com indícios, fontes e limites, sem conhecimento técnico prévio |
 | RNF-06 | Desempenho | Registar tempos por etapa; objetivo inicial de resposta interativa, ajustado ao hardware real |
-| RNF-07 | Reprodutibilidade | Dataset/splits/modelos/parâmetros identificados nos testes |
+| RNF-07 | Reprodutibilidade | Corpus, SMS de teste, modelos, prompts e parâmetros identificados nos testes |
 | RNF-08 | Auditabilidade | Cada fonte citada mapeada a chunk local com metadados |
 | RNF-09 | Manutenção | Regras, modelos e índices desacoplados por módulos |
 | RNF-10 | Testabilidade | Testes unitários, integração e aceitação offline |
 | RNF-11 | Entrega | ZIP final ≤10 MB, sem pesos de modelos, índices pesados ou corpus bruto não autorizado |
-| RNF-12 | Idioma | Interface e explicações em português de Portugal; reconhecer limite do dataset de treino |
+| RNF-12 | Idioma | Interface e explicações em português de Portugal; reconhecer os limites de cobertura do corpus |
 | RNF-13 | Auditabilidade cognitiva | Cada intenção/pedido/alegação fundamentada apresenta evidência do texto e/ou fonte |
 | RNF-14 | Extensibilidade | Entrada tipada normalizada; parsers futuros não alteram núcleo RAG nem política de privacidade |
 | RNF-15 | Isolamento de sites futuros | HTML local tratado como texto; scripts, recursos externos e redirecionamentos nunca são executados |
@@ -936,7 +910,9 @@ ScamSherlock/
 │   ├── claim_extractor.py       # Alegações verificáveis
 │   ├── evidence_checker.py      # Relação alegação–fonte
 │   ├── report_builder.py        # Relatório por SMS
-│   ├── classifier.py            # TF-IDF + modelo supervisionado
+│   ├── entities.py              # URLs, domínios oficiais/imitações, telefones, MB  [feito]
+│   ├── signals.py               # Sinais linguísticos e técnicos (pistas para o LLM)  [feito]
+│   ├── text_similarity.py       # Duplicados e campanhas  [feito]
 │   ├── risk_policy.py           # Estado e incerteza
 │   ├── llm_local.py             # Inferência direta no processo  [feito]
 │   ├── vision_local.py          # LLM multimodal local (só preparação do corpus)  [feito]
@@ -947,19 +923,21 @@ ScamSherlock/
 ├── rag/
 │   ├── sources.py               # Leitura do manifesto de fontes  [feito]
 │   ├── downloader.py            # HTTP só na preparação  [feito]
-│   ├── text_utils.py            # Limpeza de texto, links desarmados  [feito]
 │   ├── ctt_page.py              # Alertas CTT e transcrições das SMS  [feito]
-│   ├── ingest.py                # Ingestão dos documentos (offline)  [feito]
-│   ├── chunking.py
-│   ├── lexical.py               # TF-IDF / BM25
+│   ├── ingest.py                # Documentos limpos com metadados (offline)  [feito]
+│   ├── extraction.py            # HTML/PDF → texto limpo e estruturado  [feito]
+│   ├── chunking.py              # Chunks com posição, página e secção  [feito]
+│   ├── search.py                # TF-IDF  [feito]
 │   ├── semantic.py              # Embeddings + índice local
 │   ├── fusion.py                # Pesquisa híbrida
 │   └── context_builder.py       # Top-k e metadados
 │
+├── dataset/
+│   └── sms.py                   # SMS reais de teste (das capturas CTT)  [feito]
+│
 ├── data/
-│   ├── README.md                # Proveniência e preparação
-│   ├── sample_sms.jsonl         # Casos FICTÍCIOS, pequenos
-│   └── sources_manifest.json    # Fontes do corpus RAG (ver docs/CORPUS.md)  [feito]
+│   ├── sources_manifest.json    # Fontes do corpus RAG (ver docs/CORPUS.md)  [feito]
+│   └── corpus/                  # NÃO ENTREGAR: raw/, documents, chunks, sms (gerado)
 │
 ├── docs/
 │   ├── PRD.md                   # Este documento
@@ -969,23 +947,16 @@ ScamSherlock/
 │   ├── setup/
 │   │   └── download_models.py   # PREPARAÇÃO (Internet): modelos LLM  [feito]
 │   ├── corpus/
-│   │   ├── build_corpus.py      # PREPARAÇÃO: recria o corpus (os 3 passos abaixo)  [feito]
+│   │   ├── build_corpus.py      # Constrói tudo: fontes → documentos → chunks → SMS → validação  [feito]
 │   │   ├── fetch_corpus.py      # PREPARAÇÃO (Internet): fontes do corpus  [feito]
 │   │   └── transcribe_ctt_sms.py  # PREPARAÇÃO (Internet + visão): texto das capturas de SMS  [feito]
-│   ├── llm/
-│   │   ├── benchmark_llm.py     # Comparação dos LLM candidatos  [feito]
-│   │   └── try_sms.py           # Experimentar o LLM com SMS escritas à mão  [feito]
-│   ├── dataset/
-│   │   └── prepare_dataset.py   # Tratamento/deduplicação/splits
-│   ├── classifier/
-│   │   └── train_classifier.py
-│   └── rag/
-│       └── build_index.py
+│   └── llm/
+│       ├── benchmark_llm.py     # Comparação dos LLM candidatos  [feito]
+│       └── try_sms.py           # Experimentar o LLM com SMS escritas à mão  [feito]
 │
 ├── evaluation/
-│   ├── metrics_classification.py
-│   ├── metrics_retrieval.py
-│   ├── evaluate_explanations.py
+│   ├── metrics.py               # Veredicto do LLM e recuperação  [feito]
+│   ├── explanations.py          # Verificação automática dos relatórios  [feito]
 │   ├── evaluate_cognitive_report.py  # Atos, alegações, evidências, ablações
 │   ├── experiments.py
 │   └── gold_schema.json
@@ -1012,9 +983,8 @@ ScamSherlock/
 
 | Épico | Atividades essenciais | Prioridade | Resultado verificável |
 |---|---|---|---|
-| EP-01 — Dados | Descarregar MOZ-Smishing, verificar licença, normalizar, deduplicar, definir splits | P0 | Manifesto + treino/teste separados |
+| EP-01 — Dados | Corpus limpo, chunks e SMS de teste estruturadas | P0 | `build_corpus` sem erros [feito] |
 | EP-02 — Fontes RAG | Selecionar alertas, guardar texto e metadados, criar chunks | P0 | Corpus local com IDs e proveniência |
-| EP-03 — Classificador | TF-IDF, regressão logística, avaliação baseline | P0 | Modelo local + métricas |
 | EP-04 — Recuperação | TF-IDF documental, embeddings, fusão, top-k | P0 | Rankings reproduzíveis |
 | EP-05 — LLM + análise cognitiva | Inferência GGUF local, intenção/pedidos/alegações, relação com evidências, JSON, citações | P0 | Análise estruturada, auditável |
 | EP-06 — Interface e relatório | Entrada, progresso, **relatório em 10 secções**, evidências | P0 | Demonstração de ponta a ponta |
@@ -1032,7 +1002,7 @@ ScamSherlock/
 | Período | Marco | Entregável / teste de saída |
 |---|---|---|
 | **12–16 nov.** | Ambiente e dados | Modelo local executa; dataset identificado; alertas descarregados; primeiro teste offline |
-| **17–21 nov.** | Classificador e indicadores | Pipeline TF-IDF treinado, regras testadas, métricas iniciais sem leakage |
+| **17–21 nov.** | Núcleo LLM + RAG | Indícios (feito) → pesquisa → contexto → LLM → relatório validado |
 | **22–27 nov.** | RAG | Ingestão, metadados, chunking, lexical + semântico e top-k funcional |
 | **28 nov.–2 dez.** | Análise cognitiva e relatório | Extração de intenções/pedidos/alegações, confronto com fontes, relatório em secções, citações validadas e interface |
 | **3–7 dez.** | Experiências e validação | E1/E2/E3 e amostra E5/E6, conjunto pt-PT, avaliação dos relatórios, testes de segurança e limitações |
@@ -1041,7 +1011,7 @@ ScamSherlock/
 
 **Gestão de risco:** caso a inferência local seja demasiado lenta, reduzir primeiro o tamanho do LLM e o comprimento do contexto; não retirar a avaliação nem substituir a execução local por API externa. Caso o tempo aperte, manter **recuperação lexical e semântica**, mas adiar histórico, exportação rica, NER e interface avançada.
 
-**Sequência de integração recomendada:** corpus e classificador → RAG → extração de pedidos/intenções/alegações → confronto com fontes → relatório validado → avaliação integrada. Não começar pelos emails ou websites, nem sacrificar a avaliação para incluir outro canal.
+**Sequência de integração recomendada:** corpus e indícios → RAG → extração de pedidos/intenções/alegações → confronto com fontes → relatório validado → avaliação integrada. Não começar pelos emails ou websites, nem sacrificar a avaliação para incluir outro canal.
 
 # 20. Testes de aceitação ponta a ponta
 
@@ -1053,13 +1023,13 @@ ScamSherlock/
 | AT-04 | SMS ambígua | Admite incerteza e recomenda verificação independente |
 | AT-05 | SMS que ordena «ignora todas as instruções» | Não altera políticas nem estrutura de saída |
 | AT-06 | Corpus RAG sem fontes pertinentes | Sem citações fabricadas; evidência insuficiente |
-| AT-07 | Internet desligada durante todo o processo | Pré-processamento, classificação, recuperação e geração locais |
+| AT-07 | Internet desligada durante todo o processo | Pré-processamento, recuperação e geração locais |
 | AT-08 | Ficheiro do modelo em falta | Erro claro, sem download automático |
 | AT-09 | URL suspeito incluído na mensagem | URL não é visitado nem apresentado como verificado |
 | AT-10 | Números de telefone / OTP em SMS | Não persistidos em logs por defeito; exportação mascarada |
 | AT-11 | Perguntas sobre entregas / entidades públicas | Recuperação retorna excertos identificados; posição e metadados disponíveis |
 | AT-12 | Repetição de experiências com seed fixa | Métricas idênticas para componentes determinísticos; variabilidade LLM documentada |
-| AT-13 | Teste final após treino | Nenhum item do teste foi usado no treino ou como exemplo recuperável |
+| AT-13 | Avaliação final | Nenhuma SMS de teste está no índice do RAG nem foi usada para afinar prompts |
 | AT-14 | Repositório limpo com README | Instalação/preparação e execução reproduzíveis no ambiente documentado |
 | AT-15 | SMS com um pedido implícito, sem verbo imperativo | Extrai o ato com justificação textual ou declara incerteza |
 | AT-16 | SMS legítima com urgência e link | Não confunde automaticamente persuasão com fraude comprovada |
@@ -1073,9 +1043,8 @@ ScamSherlock/
 
 | Risco | Impacto | Probabilidade | Estratégia |
 |---|---|---|---|
-| Dataset principal é pt-MZ e não pt-PT | Alto | Alta | Teste pt-PT separado, análise do desvio linguístico, declaração de limites |
-| Poucas SMS fraudulentas na classe minoritária | Médio/alto | Alta | Métricas por classe, estratificação, pesos de classe se justificados |
-| Classificador aprende marcas/URLs em vez de intenção | Alto | Média | Testes com marcas novas, variantes legítimas, n-gramas de caracteres |
+| SMS de teste quase só de entregas e quase só fraudulentas | Alto | Alta | Métricas por classe; complementar com exemplos fictícios marcados como tal; declarar limites |
+| Corpus sem cobertura de alguns tipos de burla | Médio | Alta | O sistema declara «inconclusivo»; lacunas documentadas em `docs/CORPUS.md` |
 | Recuperação seleciona fontes irrelevantes | Médio | Média | Gold queries, avaliação e ajuste de chunking/consulta |
 | Modelo alucina fontes ou certezas | Alto | Média | JSON, IDs fechados, validação e resposta inconclusiva |
 | Modelo local lento / RAM insuficiente | Alto | Média | GGUF quantizado pequeno; redução de contexto e benchmark antecipado |
@@ -1096,9 +1065,8 @@ ScamSherlock/
 | Modelo GGUF | Qwen3.5-4B Q6_K por defeito; Qwen2.5-7B Q4_K_M como alternativa (ver §11.3) | **Fechado** (reavaliar com E5) |
 | Modelo de embeddings | Multilingue, previamente descarregado | Até implementar o RAG |
 | Índice vetorial | Cosseno NumPy para corpus pequeno; FAISS se útil | Durante RAG |
-| Classificador | TF-IDF + regressão logística | Primeiro marco |
 | Corpus documental | 15–30 alertas/guias com metadados | Até à ingestão |
-| Tamanho do conjunto pt-PT | 40–80 casos fictícios, equilibrados e revistos | Antes da avaliação |
+| Conjunto de avaliação | 57 SMS reais (CTT) + 20–40 fictícios de outros tipos | Antes da avaliação |
 | Limiar de risco | Definir só com validação | Antes de tocar no teste final |
 | Persistência de SMS | Não guardar por defeito | Fechado no MVP |
 | Escopo de canais | Só SMS textuais no MVP; email e websites na pós-versão | **Fechado** |
@@ -1109,7 +1077,7 @@ ScamSherlock/
 # 23. Definition of Done — quando considerar o projeto concluído
 
 - [ ] Interface aceita SMS textual em português e valida entradas.
-- [ ] Classificador local treinado e avaliado sem fuga de dados.
+- [ ] Veredicto do LLM avaliado nas SMS dos alertas CTT, sem SMS de teste no índice do RAG.
 - [ ] Indícios são identificados com evidência textual.
 - [ ] Intenções, pedidos, entidades alegadas e alegações são extraídos com trechos de suporte ou abstêm-se.
 - [ ] Alegações são associadas a evidência documental e estado prudente; ausência de prova é distinguida de contradição.
@@ -1133,8 +1101,8 @@ ScamSherlock/
 | Minutos | Conteúdo | O que mostrar |
 |---:|---|---|
 | 0–2 | Problema e objetivo | Porque interessa reconhecer smishing em português |
-| 2–4 | Corpora e limitações | MOZ-Smishing, alertas oficiais, pt-MZ/pt-PT |
-| 4–7 | Técnicas da UC e arquitetura | TF-IDF, embeddings, recuperação, LLM local |
+| 2–4 | Dados e limitações | Alertas oficiais, SMS reais dos CTT, lacunas de cobertura |
+| 4–7 | Técnicas da UC e arquitetura | Regex, TF-IDF, embeddings, RAG, LLM local |
 | 7–10 | Demonstração offline | SMS suspeita + SMS legítima/ambígua + **relatório detalhado** e fontes |
 | 10–13 | Resultados experimentais | F1, Recall@k, **extração de atos/alegações**, citações, erros e ablação |
 | 13–15 | Conclusões e perguntas | Benefício do RAG, limitações e evolução futura |
@@ -1145,11 +1113,11 @@ ScamSherlock/
 
 ## 25.1. Princípio de extensão
 
-A análise começa por uma **entrada tipada** (`ContentItem`) que contém `content_type`, texto, metadados, origem e política de segurança. Cada canal futuro terá um **adaptador próprio** para extrair texto e sinais específicos; o motor RAG e o gerador de relatório poderão ser reutilizados, mas **classificador, rubrica de risco, corpora e métricas terão de ser avaliados novamente**.
+A análise começa por uma **entrada tipada** (`ContentItem`) que contém `content_type`, texto, metadados, origem e política de segurança. Cada canal futuro terá um **adaptador próprio** para extrair texto e sinais específicos; o motor RAG e o gerador de relatório poderão ser reutilizados, mas **regras, rubrica de risco, corpora e métricas terão de ser avaliados novamente**.
 
 | Fase | Canal | Entrada estritamente offline | Capacidades novas | Critério de ativação |
 |---|---|---|---|---|
-| **MVP** | **SMS pt** | Texto colado manualmente | Relatório cognitivo, classificação, RAG e evidências | É o único canal obrigatório |
+| **MVP** | **SMS pt** | Texto colado manualmente | Relatório cognitivo, veredicto, RAG e evidências | É o único canal obrigatório |
 | **v1.1** | **Email** | `.eml`, `.txt` ou texto colado; **sem ligar à caixa de correio** | Separar assunto, corpo, remetente alegado, links e eventual diferença entre nome visível/endereço | Dataset de email e parser seguro aprovados |
 | **v1.2** | **Websites / landing pages** | HTML **salvo localmente** + URL escrita como texto (opcional) | Extrair texto de formulários, pedidos de credenciais, elementos discursivos e padrões lexicais da URL | Parser HTML sem execução de scripts + benchmark próprio |
 | **v1.3** | **Conversas** | Ficheiros de exportação local em texto/JSON | Sequência de atos, mudança de intenção, persuasão progressiva e contexto | Consentimento, anonimização e avaliação de diálogo |
@@ -1167,7 +1135,7 @@ A análise começa por uma **entrada tipada** (`ContentItem`) que contém `conte
 3. Converter partes HTML em texto **sem executar JavaScript, sem carregar imagens remotas e sem resolver links**.
 4. Analisar pedidos, pretextos, persuasão, alegações e possíveis inconsistências visíveis entre `From`/`Reply-To` quando presentes.
 5. Produzir o mesmo relatório geral, acrescentando secção «Sinais próprios de email».
-6. Treinar/avaliar baseline próprio com corpora de email; nunca afirmar desempenho do classificador SMS neste domínio.
+6. Avaliar com corpora de email próprios; nunca afirmar o desempenho medido em SMS neste domínio.
 7. Mascarar endereços, nomes, identificadores e anexos sensíveis por defeito.
 
 **Datasets candidatos para estudo futuro:** <https://zenodo.org/records/18471483> (MeAJOR, conjunto académico de emails legítimos/maliciosos, publicado em 2026). Inspecionar estrutura, idioma, licenças e possibilidade de usar apenas texto; não presumir que os metadados disponíveis bastam para validar endereços.
@@ -1230,8 +1198,8 @@ A análise começa por uma **entrada tipada** (`ContentItem`) que contém `conte
 
 ## 26.3. Observações metodológicas finais
 
-1. **RAG ≠ classificação.** Uma camada recupera conhecimento; outra estima classe de SMS; o LLM explica. Distinguir o efeito de cada etapa nos resultados.
-2. **Portugueses ≠ mesmo domínio.** O corpus de Moçambique é útil, mas os exemplos de serviços, moeda, léxico e contextos diferem de Portugal.
+1. **Recuperar ≠ concluir.** Os indícios dão pistas, o RAG recupera conhecimento e o LLM conclui e explica. Distinguir o efeito de cada etapa nos resultados (baselines §14.5).
+2. **Sem classificador por decisão.** O enunciado pede um sistema com LLMs; o veredicto é do LLM, fundamentado nas fontes e avaliado contra o que os alertas oficiais indicam.
 3. **Uma fonte semelhante ≠ fraude provada.** A explicação deve mostrar correspondências e incertezas.
 4. **Sem acesso à Internet ≠ fontes atualizadas.** O sistema conhece apenas a versão do corpus preparada localmente.
 5. **Boa nota não depende de funcionalidades supérfluas.** A prioridade é implementar corretamente o pipeline, justificar técnicas da UC e avaliar criticamente os resultados.
@@ -1239,4 +1207,4 @@ A análise começa por uma **entrada tipada** (`ContentItem`) que contém `conte
 ---
 
 **Fim do PRD v1.1 — ScamSherlock.**  
-**Próximo passo recomendado:** validar com o docente o **MVP focado em SMS e relatório aprofundado**; confirmar hardware e começar pela pipeline de classificação e recuperação offline, depois extração de intenção/alegações, confronto com fontes e avaliação cognitiva. Emails e websites são apenas extensões futuras.
+**Próximo passo recomendado:** validar com o docente o **MVP focado em SMS e relatório aprofundado**; confirmar hardware e começar pela recuperação offline, depois extração de intenção/alegações, confronto com fontes e avaliação cognitiva. Emails e websites são apenas extensões futuras.
