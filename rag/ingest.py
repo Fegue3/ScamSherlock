@@ -2,8 +2,8 @@
 
 Para cada fonte do manifesto, um parser extrai blocos de texto (títulos, parágrafos, listas e,
 nos PDF, a página). Os blocos são limpos e montados no texto final (`rag/extraction.py`).
-O texto é só o que a fonte publicou: as SMS das capturas CTT vão para `data/corpus/sms.jsonl`,
-para nunca estarem no índice do RAG quando são usadas como teste.
+O texto é só o que a fonte publicou: as SMS das capturas CTT (só em imagem) não entram,
+para nunca estarem no índice do RAG se forem usadas como teste.
 
 Nenhum documento é apagado por ser parecido com outro: cópias exatas ficam com `duplicate_of`
 (e não geram chunks); reformulações do mesmo alerta (só nas fontes marcadas no manifesto)
@@ -20,11 +20,12 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pymupdf
+from sklearn.feature_extraction.text import CountVectorizer
 
 import config
 from core.io_utils import short_hash, write_jsonl
-from core.text_similarity import jaccard_matrix
 from rag.ctt_page import GENERAL_ADVICE_TITLE, find_general_advice, find_sms_alerts
 from rag.extraction import TextBlock, assemble, clean_blocks, html_to_blocks, pdf_to_blocks, read_html
 from rag.sources import DocumentSpec, SourceSpec, load_sources
@@ -81,8 +82,11 @@ class CttAlertsParser(SourceParser):
         for alert in find_sms_alerts(soup, spec.url):
             blocks = html_to_blocks([alert.body])
             documents.append(ExtractedDocument(alert.title, alert.publication_date, blocks, alert.image_urls))
-        advice_blocks = html_to_blocks([find_general_advice(soup)])
-        documents.append(ExtractedDocument(GENERAL_ADVICE_TITLE, None, advice_blocks))
+        advice = find_general_advice(soup)
+        if advice is None:
+            print(f"[AVISO] {spec.file}: secção de conselhos gerais não encontrada (o título mudou?)")
+            return documents
+        documents.append(ExtractedDocument(GENERAL_ADVICE_TITLE, None, html_to_blocks([advice])))
         return documents
 
 
@@ -144,6 +148,22 @@ def parse_source(source: SourceSpec) -> list[dict]:
 
 
 # --- Duplicados -----------------------------------------------------------------------------
+
+# Jaccard = |A ∩ B| / |A ∪ B| sobre os conjuntos de palavras; todos os pares de uma vez (A·Aᵀ dá as interseções).
+WORD_PATTERN = r"(?u)\b\w+\b"
+
+
+def jaccard_matrix(texts: list[str]) -> np.ndarray:
+    """Matriz n×n de semelhança de Jaccard entre os conjuntos de palavras dos textos."""
+    vectorizer = CountVectorizer(binary=True, lowercase=True, token_pattern=WORD_PATTERN)
+    matrix = vectorizer.fit_transform(texts)
+    intersections = (matrix @ matrix.T).toarray().astype(float)
+    set_sizes = np.asarray(matrix.sum(axis=1)).ravel().astype(float)
+    unions = set_sizes[:, None] + set_sizes[None, :] - intersections
+    with np.errstate(divide="ignore", invalid="ignore"):
+        similarities = np.where(unions > 0, intersections / unions, 0.0)
+    return similarities
+
 
 def _newest_first(documents: list[dict]) -> list[int]:
     def recency(index: int) -> tuple[str, str]:

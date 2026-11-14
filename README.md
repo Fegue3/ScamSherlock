@@ -7,12 +7,12 @@ com um LLM local e RAG sobre alertas oficiais. Documentação em `docs/`: [PRD](
 
 ```bash
 python3 -m pip install --user --break-system-packages -r requirements.txt
-python3 -m scripts.setup.download_models      # LLM candidatos (.gguf + projetor de visão) -> models/llm/
-python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos, chunks, SMS de teste)
+python3 -m scripts.setup.download_models      # LLM candidatos (.gguf) -> models/llm/
+python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos e chunks)
 ```
 
-O `build_corpus` descarrega as fontes e transcreve as capturas de SMS (só o que ainda falta) e depois,
-offline, gera os documentos limpos, os chunks do RAG e as SMS de teste, e valida tudo.
+O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos
+limpos e os chunks do RAG, e valida tudo.
 Ver [docs/CORPUS.md](docs/CORPUS.md).
 
 ### LLM na GPU (NVIDIA)
@@ -34,7 +34,7 @@ Comparar os modelos: `python3 -m scripts.llm.benchmark_llm`.
 ## 2. Experimentar e testar
 
 ```bash
-python3 -m scripts.llm.try_sms                     # experimentar o LLM com SMS escritas à mão
+python3 -m scripts.llm.try_sms                     # analisar SMS no terminal (RAG + LLM)
 python3 -m rag.search "…"                          # pesquisar os chunks (TF-IDF)
 python3 -m pytest -q
 ```
@@ -43,9 +43,8 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 
 ## 3. Estrutura
 
-- `core/`: entidades (regex), similaridade, LLM local
+- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
-- `dataset/`: SMS reais de teste
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (experimentar e comparar LLM).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:

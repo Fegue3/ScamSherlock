@@ -1,5 +1,4 @@
 numpy
-pandas
 scikit-learn
 streamlit
 pytest
@@ -7,4 +6,3 @@ huggingface_hub   # apenas para a preparação (download de modelos/dados), nunc
 llama-cpp-python
 beautifulsoup4    # ingestão do corpus (HTML)
 pymupdf           # ingestão do corpus (PDF)
-pillow            # ampliar capturas de SMS antes da leitura pelo modelo de visão

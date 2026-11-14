@@ -45,13 +45,13 @@ garantia de segurança; um alerta parecido não prova que aquela SMS é fraude.
 | Ficheiro | Conteúdo | Papel |
 |---|---|---|
 | `data/corpus/documents.jsonl` → `chunks.jsonl` | Alertas e guias oficiais (CTT, PGR/Cibercrime, bancos, AT, DECO…), limpos e cortados em excertos com fonte, data e posição exata | O que o RAG pesquisa e o LLM cita |
-| `data/corpus/sms.jsonl` | 57 SMS reais transcritas das capturas publicadas nos alertas CTT | Conjunto de teste; nunca usado para afinar |
+| `data/corpus/sms.jsonl` | 57 SMS reais transcritas das capturas publicadas nos alertas CTT | Conjunto de teste da avaliação final; nunca usado para afinar. O código que o cria sai do projeto até lá (git, commit `bc6873f`) |
 
 Detalhe das fontes, limpeza e chunking em `docs/CORPUS.md`.
 
 **Regras:**
 
-1. **Nenhuma SMS de teste no índice do RAG** (verificado por teste em `tests/test_data_outputs.py`).
+1. **Nenhuma SMS de teste no índice do RAG** (o teste que o verifica volta com o código da avaliação).
 2. **Resposta esperada** (`suggestion`): `fraudulent` se a SMS foi publicada num alerta CTT e tem um link não oficial;
    `legitimate` se todos os links vão para o domínio oficial (parte legítima da conversa na captura);
    sem resposta nos restantes casos (ficam fora das métricas). Nunca é dada ao LLM.
@@ -62,7 +62,7 @@ Detalhe das fontes, limpeza e chunking em `docs/CORPUS.md`.
 
 ```text
 Preparação (com Internet, uma vez)        scripts/corpus/build_corpus.py
-  fontes → raw/ → documents.jsonl → chunks.jsonl ; capturas CTT → (visão local) → sms.jsonl
+  fontes → raw/ → documents.jsonl → chunks.jsonl
 
 Utilização (offline)
   SMS ─► TF-IDF sobre chunks ─► top 3–5 excertos (sem repetidos) ─► prompt ─► LLM local ─► veredicto + explicação + citações
@@ -82,7 +82,7 @@ pt-PT reforçado por regras e por um exemplo de resposta.
 | E1 — Veredicto | O LLM acerta se a SMS é fraudulenta? | LLM sem fontes vs. LLM + RAG | Precision, recall e F1 da classe `fraudulent`, macro-F1, matriz de confusão; «inconclusivo» contado à parte |
 | E2 — Recuperação | O TF-IDF encontra o alerta certo? | — | Recall@k, Precision@k, MRR, usando como relevante o alerta de onde a SMS veio (sem anotação manual) |
 | E3 — Explicação | As citações são válidas e a linguagem é prudente? | LLM sem fontes vs. LLM + RAG | Taxa de citações válidas; leitura crítica de exemplos de sucesso e de falha |
-| Modelo | Que LLM usar? | Qwen3.5-4B vs. Qwen2.5-7B | Tempo, tokens/s, marcas de pt-BR (`scripts/llm/benchmark_llm.py`) |
+| Modelo | Que LLM usar? | Qwen3.5-4B vs. Qwen2.5-7B | Com o sistema completo (RAG + LLM): tempo, veredicto certo, avisos da verificação, marcas de pt-BR (`scripts/llm/benchmark_llm.py`) |
 
 Prompts e parâmetros (temperatura 0,2, seed 42) fixam-se **antes** de correr E1–E3.
 As SMS são quase todas de entregas CTT e quase todas fraudulentas: a accuracy sozinha engana
@@ -100,7 +100,7 @@ e os resultados não generalizam para outros tipos de burla. Isto é dito no rel
 | Período | Marco |
 |---|---|
 | até 16 nov. | Ambiente, LLM local, corpus e chunks — **feito** |
-| 17–27 nov. | RAG ligado ao LLM: pesquisa → 3–5 excertos → prompt → resposta com citações validadas; interface de linha de comandos |
+| 17–27 nov. | RAG ligado ao LLM (`core/analysis.py`) — **feito**; interface Streamlit |
 | 28 nov.–5 dez. | Avaliação E1–E3 |
 | 6–10 dez. | Relatório no template TeX; ensaio da demonstração offline |
 | 11 dez. | ZIP (código + PDF, ≤10 MB) |
