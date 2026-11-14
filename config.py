@@ -46,10 +46,6 @@ CHUNK_MAX_CHARS = 1400             # nunca ultrapassado, exceto se uma única pa
 CHUNK_OVERLAP_CHARS = 200          # frases finais repetidas no início do chunk seguinte (≤ este valor)
 CHUNK_MIN_CHARS = 40               # chunks mais pequenos juntam-se ao anterior
 
-# Pesquisa (BM25: valores clássicos de Robertson)
-BM25_K1 = 1.5
-BM25_B = 0.75
-
 # --- LLM local (llama-cpp-python, inferência no próprio processo) ----------
 LLM_DIR = MODELS_DIR / "llm"
 
