@@ -84,7 +84,7 @@ LLM_NAME = os.environ.get("SCAMSHERLOCK_LLM", DEFAULT_LLM_NAME)
 LLM_PATH = LLM_MODELS[LLM_NAME].path
 
 LLM_CONTEXT_WINDOW_TOKENS = 4096
-LLM_MAX_OUTPUT_TOKENS = 512
+LLM_MAX_OUTPUT_TOKENS = 300   # as respostas têm ~100 tokens; trava um modelo em repetição
 LLM_TEMPERATURE = 0.2   # controla a aleatoriedade na escolha da palavra: queremos respostas estáveis
 LLM_GPU_LAYERS = -1     # convenção do llama.cpp: todas as camadas na GPU (ignorado sem GPU)
 
