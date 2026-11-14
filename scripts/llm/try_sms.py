@@ -1,7 +1,4 @@
-"""Experimentar o LLM local com SMS escritas à mão (ferramenta de desenvolvimento).
-
-ATENÇÃO: aqui só corre o LLM, sem indícios por regras nem RAG, por isso a resposta é uma
-opinião do modelo sem fontes, e não a análise final.
+"""Analisar SMS no terminal com o sistema completo (RAG + LLM local), até haver interface.
 
 Uso:
     python3 -m scripts.llm.try_sms                          # modo interativo
@@ -12,28 +9,31 @@ import sys
 import time
 
 import config
-from core.llm_local import GenerationSettings, LlamaCppGenerator
-from core.prompts import build_chat_messages
+from core.analysis import Analysis, SmsAnalyser
 
 EXIT_COMMANDS = {"sair", "exit", "quit"}
 PROMPT_SYMBOL = "\nSMS> "
-ANSWER_MAX_TOKENS = 300
-TASK = (
-    "Explica ao utilizador, em 3 a 5 frases, que sinais de possível fraude a SMS apresenta "
-    "(ou que não encontras sinais claros) e que precauções deve tomar. "
-    "Nunca afirmes que a mensagem é segura nem que é fraude confirmada."
-)
 
 
-def analyse(generator: LlamaCppGenerator, sms_text: str) -> None:
-    messages = build_chat_messages(TASK, sms_text)
-    settings = GenerationSettings(max_tokens=ANSWER_MAX_TOKENS)
+def print_analysis(analysis: Analysis, elapsed_seconds: float) -> None:
+    print(f"\nVeredicto: {analysis.verdict}\n\n{analysis.explanation}\n\nRecomendação: {analysis.recommendation}")
+    excerpts_by_id = {excerpt["chunk_id"]: excerpt for excerpt in analysis.excerpts}
+    for chunk_id in analysis.citations:
+        excerpt = excerpts_by_id[chunk_id]
+        print(f"  [{chunk_id}] {excerpt['organization']} · {excerpt['title']} · {excerpt['source_url']}")
+    for warning in analysis.warnings:
+        print(f"  Aviso: {warning}")
+    print(f"[{config.LLM_NAME} | {len(analysis.excerpts)} excertos | {elapsed_seconds:.1f}s]")
 
+
+def analyse(analyser: SmsAnalyser, sms_text: str) -> None:
     start_time = time.perf_counter()
-    answer = generator.generate(messages, settings)
-    elapsed_seconds = time.perf_counter() - start_time
-
-    print(f"\n{answer}\n[{config.LLM_NAME} | {elapsed_seconds:.1f}s]")
+    try:
+        analysis = analyser.analyse(sms_text)
+    except ValueError as error:
+        print(error)
+        return
+    print_analysis(analysis, time.perf_counter() - start_time)
 
 
 def read_sms_from_keyboard() -> str | None:
@@ -47,24 +47,24 @@ def read_sms_from_keyboard() -> str | None:
     return typed_text
 
 
-def interactive_loop(generator: LlamaCppGenerator) -> None:
+def interactive_loop(analyser: SmsAnalyser) -> None:
     print("Escreva ou cole uma SMS e carregue Enter. Escreva 'sair' para terminar.")
     while True:
         sms_text = read_sms_from_keyboard()
         if sms_text is None:
             break
         if sms_text:
-            analyse(generator, sms_text)
+            analyse(analyser, sms_text)
 
 
 def main() -> None:
-    generator = LlamaCppGenerator()
+    analyser = SmsAnalyser.from_disk()
     sms_from_arguments = " ".join(sys.argv[1:]).strip()
 
     if sms_from_arguments:
-        analyse(generator, sms_from_arguments)
+        analyse(analyser, sms_from_arguments)
     else:
-        interactive_loop(generator)
+        interactive_loop(analyser)
 
 
 if __name__ == "__main__":
