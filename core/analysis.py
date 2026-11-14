@@ -7,6 +7,7 @@ estragado passa a «inconclusive», e citações de excertos que o LLM não rece
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import config
@@ -16,6 +17,9 @@ from rag.search import ChunkSearcher
 
 VERDICTS = ("fraudulent", "legitimate", "inconclusive")
 INCONCLUSIVE = "inconclusive"
+# Passos que `SmsAnalyser.analyse` anuncia (a interface mostra-os enquanto a análise corre).
+STEP_RETRIEVED = "retrieved"     # excertos encontrados; o LLM vai começar
+STEP_GENERATED = "generated"     # o LLM respondeu; falta verificar a resposta
 
 
 @dataclass
@@ -23,7 +27,7 @@ class Analysis:
     verdict: str
     explanation: str
     recommendation: str
-    citations: list[str]                                  # IDs dos excertos que o LLM usou (já verificados)
+    citations: list[str]                                  # chunk_id dos excertos que o LLM usou (já verificados)
     excerpts: list[dict]                                  # todos os excertos dados ao LLM, por ordem de relevância
     warnings: list[str] = field(default_factory=list)     # problemas encontrados na resposta do LLM
 
@@ -54,11 +58,12 @@ def parse_answer(raw_answer: str, excerpts: list[dict]) -> Analysis:
         warnings.append(f"Veredicto inválido do LLM ({verdict!r}); passou a «{INCONCLUSIVE}».")
         verdict = INCONCLUSIVE
 
-    given_ids = {excerpt["chunk_id"] for excerpt in excerpts}
+    # O LLM cita os excertos pelo número que tinham no prompt («1», 1 ou «[1]»), não pelo chunk_id.
+    chunk_id_by_number = {str(number): excerpt["chunk_id"] for number, excerpt in enumerate(excerpts, start=1)}
     cited = answer.get("citations")
-    cited = [chunk_id for chunk_id in cited if isinstance(chunk_id, str)] if isinstance(cited, list) else []
-    citations = [chunk_id for chunk_id in cited if chunk_id in given_ids]
-    invented = [chunk_id for chunk_id in cited if chunk_id not in given_ids]
+    cited_numbers = [str(item).strip("[] ") for item in cited] if isinstance(cited, list) else []
+    citations = [chunk_id_by_number[number] for number in cited_numbers if number in chunk_id_by_number]
+    invented = [number for number in cited_numbers if number not in chunk_id_by_number]
     if invented:
         warnings.append(f"Citações removidas (o LLM não recebeu estes excertos): {invented}")
 
@@ -75,17 +80,24 @@ def parse_answer(raw_answer: str, excerpts: list[dict]) -> Analysis:
 class SmsAnalyser:
     def __init__(self, generator: TextGenerator, searcher: ChunkSearcher):
         self._generator = generator
-        self._searcher = searcher
+        self.searcher = searcher
 
     @classmethod
     def from_disk(cls) -> "SmsAnalyser":
-        """O LLM local e o índice dos chunks guardados em disco (o modelo só carrega na 1.ª análise)."""
-        return cls(LlamaCppGenerator(), ChunkSearcher.from_disk())
+        """O LLM local (já carregado na GPU, para a 1.ª análise não esperar por ele) e o índice dos chunks."""
+        generator = LlamaCppGenerator()
+        generator.load()
+        return cls(generator, ChunkSearcher.from_disk())
 
-    def analyse(self, sms_text: str) -> Analysis:
+    def analyse(self, sms_text: str, on_step: Callable[[str, list[dict]], None] | None = None) -> Analysis:
+        """`on_step(passo, excertos)` é chamado depois de cada passo (STEP_*), para mostrar o progresso."""
         text = validate_sms(sms_text)
-        excerpts = [chunk for chunk, _score in self._searcher.retrieve(text)]
+        excerpts = [chunk for chunk, _score in self.searcher.retrieve(text)]
+        if on_step:
+            on_step(STEP_RETRIEVED, excerpts)
         messages = build_rag_messages(text, excerpts)
         raw_answer = self._generator.generate(messages, GenerationSettings())
+        if on_step:
+            on_step(STEP_GENERATED, excerpts)
         analysis = parse_answer(raw_answer, excerpts)
         return analysis
