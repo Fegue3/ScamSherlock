@@ -21,7 +21,6 @@ import config
 ChatMessage = dict[str, str]
 
 FIRST_CHOICE_INDEX = 0
-JSON_RESPONSE_FORMAT = {"type": "json_object"}
 CHAT_TEMPLATE_METADATA_KEY = "tokenizer.chat_template"
 MISSING_TOKEN_ID = -1  # convenção do llama.cpp quando o modelo não tem esse token
 
@@ -34,7 +33,6 @@ class LLMUnavailableError(RuntimeError):
 class GenerationSettings:
     max_tokens: int = config.LLM_MAX_OUTPUT_TOKENS
     temperature: float = config.LLM_TEMPERATURE
-    json_output: bool = False
 
 
 class TextGenerator(ABC):
@@ -70,12 +68,6 @@ class LlamaCppGenerator(TextGenerator):
         generated_text = extract_generated_text(completion)
         return generated_text
 
-    def tokenize(self, text: str) -> list[int]:
-        model = self._get_model()
-        text_bytes = text.encode("utf-8")
-        tokens = model.tokenize(text_bytes, add_bos=False)
-        return tokens
-
     def _get_model(self) -> Llama:
         """Carrega o modelo só na primeira utilização (é lento e ocupa memória)."""
         if self._model is None:
@@ -101,8 +93,6 @@ class LlamaCppGenerator(TextGenerator):
             "max_tokens": settings.max_tokens,
             "temperature": settings.temperature,
         }
-        if settings.json_output:
-            request["response_format"] = JSON_RESPONSE_FORMAT
         return request
 
 
