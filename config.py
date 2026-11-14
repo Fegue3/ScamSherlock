@@ -18,19 +18,37 @@ for variable_name in OFFLINE_ENVIRONMENT_VARIABLES:
 # --- Caminhos ---------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-RAW_DIR = DATA_DIR / "raw"              # dados descarregados
-PROCESSED_DIR = DATA_DIR / "processed"  # splits gerados
-CORPUS_DIR = DATA_DIR / "corpus"        # documentos RAG
+CORPUS_DIR = DATA_DIR / "corpus"        # corpus RAG e SMS (não versionado: licenças por confirmar)
 MODELS_DIR = ROOT / "models"            # pesos e índices
 RESULTS_DIR = ROOT / "evaluation" / "results"
 
-# --- Corpus documental (RAG) ---------------------------------------------------
+# --- Corpus (scripts/corpus/build_corpus.py) ---------------------------------------
 SOURCES_MANIFEST_PATH = DATA_DIR / "sources_manifest.json"  # entregue no ZIP
-CORPUS_RAW_DIR = CORPUS_DIR / "raw"                          # HTML/PDF descarregados
-CORPUS_DOCUMENTS_PATH = CORPUS_DIR / "documents.jsonl"       # um documento por linha
+CORPUS_RAW_DIR = CORPUS_DIR / "raw"                          # HTML/PDF descarregados (nunca alterados)
 CTT_SMS_TRANSCRIPTIONS_PATH = CORPUS_DIR / "ctt_sms_transcriptions.json"  # texto das capturas de SMS
+CORPUS_DOCUMENTS_PATH = CORPUS_DIR / "documents.jsonl"       # um documento limpo por linha
+CHUNKS_PATH = CORPUS_DIR / "chunks.jsonl"                    # excertos que o RAG pesquisa e cita
+SMS_PATH = CORPUS_DIR / "sms.jsonl"                          # SMS reais de teste (sem classe)
 CORPUS_FETCH_TIMEOUT_SECONDS = 30
 CORPUS_FETCH_USER_AGENT = "ScamSherlock-corpus-fetch/1.0 (projeto academico)"
+
+# Limpeza dos PDF: uma linha na margem presente em ≥50% das páginas é cabeçalho/rodapé
+PDF_REPEATED_LINE_PAGE_RATIO = 0.5
+PDF_MIN_PAGES_FOR_REPEATED_LINES = 2
+
+# Dois alertas com ≥70% das palavras em comum (Jaccard) são o mesmo alerta reformulado.
+# Valor escolhido a olhar para os alertas CTT: junta reformulações e mantém temas distintos.
+NEAR_DUPLICATE_SIMILARITY = 0.7
+
+# Chunking (em caracteres; ~5,5 caracteres por palavra em português)
+CHUNK_TARGET_CHARS = 900           # tamanho a que se tenta chegar juntando parágrafos/frases
+CHUNK_MAX_CHARS = 1400             # nunca ultrapassado, exceto se uma única palavra for maior
+CHUNK_OVERLAP_CHARS = 200          # frases finais repetidas no início do chunk seguinte (≤ este valor)
+CHUNK_MIN_CHARS = 40               # chunks mais pequenos juntam-se ao anterior
+
+# Pesquisa (BM25: valores clássicos de Robertson)
+BM25_K1 = 1.5
+BM25_B = 0.75
 
 # --- LLM local (llama-cpp-python, inferência no próprio processo) ----------
 LLM_DIR = MODELS_DIR / "llm"
@@ -87,7 +105,7 @@ VISION_MAX_OUTPUT_TOKENS = 400
 VISION_TEMPERATURE = 0.0             # transcrição: sem aleatoriedade
 
 # --- Reprodutibilidade --------------------------------------------------------
-SEED = 42  # única seed do projeto: LLM, splits e classificador
+SEED = 42  # única seed do projeto (LLM)
 
 # --- Entrada do user----------------------------------------------------------
 SMS_MIN_CHARS = 1
