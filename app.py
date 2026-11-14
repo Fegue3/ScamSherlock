@@ -302,7 +302,7 @@ def report_html(analysis: Analysis, elapsed_seconds: float) -> str:
 
 # --- Ecrãs ---------------------------------------------------------------------------------------
 INPUT, RUNNING, RESULT = "input", "running", "result"
-INPUT_SCREEN_ELEMENTS = 8     # ≥ elementos do ecrã de entrada (título, formulário, erro, exemplos, nota)
+INPUT_SCREEN_ELEMENTS = 9     # ≥ elementos do ecrã de entrada (título, erros, formulário, exemplos, nota)
 
 
 @st.cache_resource(show_spinner="A carregar o modelo (só da primeira vez)…")
@@ -321,6 +321,8 @@ def go(screen: str, sms_text: str | None = None) -> None:
 
 def input_screen() -> None:
     st.html(HERO)
+    if "error" in st.session_state:
+        st.error(st.session_state.pop("error"))
     with st.form("sms_form", border=False):
         sms_text = st.text_area("Mensagem recebida", key="sms", max_chars=config.SMS_MAX_CHARS, height=170,
                                 placeholder="Cole aqui a mensagem…")
@@ -356,11 +358,16 @@ def running_screen(analyser: SmsAnalyser, lock: threading.Lock) -> None:
         elif step == STEP_GENERATED:
             stage.html(stage_html(sms_text, 2, details))
 
-    with lock:
-        start_time = time.perf_counter()
-        st.session_state["analysis"] = analyser.analyse(sms_text, on_step=show_step)
-        st.session_state["elapsed"] = time.perf_counter() - start_time
-    go(RESULT)
+    try:
+        with lock:
+            start_time = time.perf_counter()
+            st.session_state["analysis"] = analyser.analyse(sms_text, on_step=show_step)
+            st.session_state["elapsed"] = time.perf_counter() - start_time
+    except (ValueError, LLMUnavailableError) as error:
+        st.session_state["error"] = str(error)     # mostrado no ecrã de entrada, para onde se volta
+        go(INPUT)
+    else:
+        go(RESULT)
     st.rerun()
 
 
