@@ -43,7 +43,7 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 
 ## 3. Estrutura
 
-- `core/`: entidades e sinais (regex), similaridade, LLM local
+- `core/`: entidades (regex), similaridade, LLM local
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
 - `dataset/`: SMS reais de teste
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (experimentar e comparar LLM).
