@@ -7,6 +7,7 @@ sem mexer no código de inferência.
 import json
 
 from core.llm_local import ChatMessage
+from core.urls import url_host, find_raw_urls
 
 SMS_ANALYST_ROLE = "És um assistente de análise educativa de SMS potencialmente fraudulentas."
 
@@ -59,20 +60,48 @@ def wrap_as_data(label: str, text: str) -> str:
 
 # --- Análise com RAG: a SMS e os excertos recuperados dos alertas oficiais ----------------------
 
-RAG_TASK = (
-    "Recebes excertos de alertas oficiais sobre fraudes, cada um com um número entre parênteses "
-    "retos, e uma SMS. Decide se a SMS é fraudulenta («fraudulent»), legítima («legitimate») ou se não há "
-    "informação suficiente («inconclusive»). Baseia-te só na SMS e nos excertos. Cita apenas os "
-    "números dos excertos que usaste; se nenhum excerto for relevante, não cites nenhum e responde "
-    "«inconclusive». Nunca afirmes que a mensagem é segura nem que é fraude confirmada: escreve «apresenta "
-    "sinais compatíveis com fraude», nunca «é claramente fraudulenta». Uma SMS que só informa ou avisa (p. ex. "
-    "um código de confirmação com o conselho de não o partilhar) não é fraude por falar do mesmo tema que um alerta: "
-    "é fraude quando pede uma ação de risco (clicar num link, pagar, dar dados ou códigos).\n"
+# As instruções partem-se em pedaços para o LLM sem RAG (a comparação da avaliação) usar exatamente as
+# mesmas regras de veredicto, prudência e formato; só mudam as partes sobre os excertos.
+# O veredicto descreve os sinais da SMS; a prudência é só no tom da explicação. A v3 juntava as duas coisas
+# («nunca afirmes que é segura») e o modelo concluía que nunca podia dizer «legitimate».
+DECIDE_RULE = (
+    "Escolhe um veredicto: «fraudulent» se a SMS pede uma ação de risco (abrir um link que não é do domínio "
+    "oficial da entidade, pagar, ou dar dados ou códigos) ou tem outros sinais de fraude; «legitimate» se não "
+    "apresenta sinais de fraude (uma mensagem pessoal banal, um aviso ou uma confirmação que não pede nada de "
+    "risco): quer dizer «sem sinais de fraude», não é uma garantia de segurança; «inconclusive» só quando há "
+    "sinais contraditórios ou falta informação essencial para decidir. Um pedido informal de dinheiro (sem link, "
+    "sem pedir dados nem códigos) de alguém que pode ser um conhecido é «inconclusive»: só a pessoa sabe quem o "
+    "enviou. É «fraudulent» se tiver outros sinais de burla (urgência, fazer-se passar por uma entidade, pedir "
+    "segredo). Uma SMS que só envia um código (de verificação, de confirmação, de entrega ou um PIN) e não pede "
+    "para o dizer a ninguém, responder ou abrir um link fora do domínio oficial é «legitimate», mesmo que os "
+    "excertos falem de burlas com códigos: as entidades enviam códigos, os burlões é que os pedem. "
+)
+PRUDENCE_RULES = (
+    "Na explicação, sê prudente: nunca escrevas que a mensagem é segura nem que é fraude confirmada; escreve "
+    "«apresenta sinais compatíveis com fraude» ou «não apresenta sinais típicos de fraude». Esta prudência é "
+    "só no texto: não muda o veredicto. Uma SMS que só informa ou avisa (p. ex. um código de confirmação com o "
+    "conselho de não o partilhar) não é fraude por falar do mesmo tema que um alerta. Um link para o domínio "
+    "oficial da entidade não é, por si, sinal de fraude.\n"
     "Os exemplos que se seguem só mostram o formato e o tom: não copies o seu conteúdo (portagens, compras) "
     "para outras SMS.\n"
     "Responde só com JSON neste formato: "
-    '{"verdict": "fraudulent|legitimate|inconclusive", "explanation": "2 a 3 frases curtas", '
-    '"citations": ["número do excerto"], "recommendation": "1 frase: o que a pessoa deve fazer"}'
+)
+# O veredicto vem primeiro. Testado com ele no fim (raciocinar antes de decidir): o modelo de 4B abria sempre a
+# explicação com «Apresenta sinais compatíveis com fraude» e essa frase arrastava o veredicto (docs/PRD.md §5.1).
+ANSWER_FORMAT = (
+    '{{"verdict": "fraudulent|legitimate|inconclusive", "explanation": "2 a 3 frases curtas", '
+    '"citations": {citations}, "recommendation": "1 frase: o que a pessoa deve fazer"}}'
+)
+RAG_TASK = (
+    "Recebes excertos de alertas oficiais sobre fraudes, cada um com um número entre parênteses "
+    "retos, e uma SMS. " + DECIDE_RULE + "Baseia-te só na SMS e nos excertos. Cita apenas os "
+    "números dos excertos que usaste; se nenhum excerto for relevante, não cites nenhum e decide só "
+    "pela SMS. Os excertos de conselho oficial indicam como são as comunicações verdadeiras da entidade "
+    "(por exemplo, o seu domínio oficial): usa-os para verificar a SMS. " + PRUDENCE_RULES + ANSWER_FORMAT.format(citations='["número do excerto"]')
+)
+LLM_ONLY_TASK = (
+    "Recebes uma SMS. " + DECIDE_RULE + "Baseia-te só na SMS e no que sabes sobre fraudes por SMS. "
+    + PRUDENCE_RULES + ANSWER_FORMAT.format(citations="[]")
 )
 
 # Exemplos completos (excertos + SMS → resposta JSON): um fraudulento e um legítimo, para o modelo
@@ -115,16 +144,49 @@ RAG_EXAMPLES = (
 )
 
 
+# Para o LLM sem RAG: os mesmos exemplos, sem excertos nem a frase que os cita.
+LLM_ONLY_EXAMPLES = (
+    (FRAUD_EXAMPLE_SMS, {**FRAUD_EXAMPLE_ANSWER, "citations": [],
+                         "explanation": "Apresenta sinais compatíveis com fraude: pede um pagamento por link e "
+                                        "pressiona com uma coima."}),
+    (LEGITIMATE_EXAMPLE_SMS, {**LEGITIMATE_EXAMPLE_ANSWER, "citations": [],
+                              "explanation": "Não apresenta sinais típicos de fraude: não tem links nem pede dados, "
+                                             "e aconselha a não partilhar o código."}),
+)
+
+
+KIND_LABELS = {"alert": "Alerta", "advice": "Conselho oficial"}
+
+
 def format_excerpt(number: int, chunk: dict) -> str:
-    """«[número] Organização · Título · data» seguido do texto do excerto.
+    """«[número] Alerta|Conselho oficial · Organização · Título · data» seguido do texto do excerto.
 
     Um número curto em vez do `chunk_id` («CTT-2024-03-27-cfa28e-C001»): as citações eram metade dos
     tokens da resposta. `core.analysis.parse_answer` converte os números de volta em `chunk_id`.
     """
-    header_parts = [chunk["organization"], chunk["title"], chunk["publication_date"] or "sem data"]
+    header_parts = [KIND_LABELS.get(chunk.get("kind"), "Alerta"), chunk["organization"], chunk["title"],
+                    chunk["publication_date"] or "sem data"]
     header = " · ".join(header_parts)
     excerpt = f"[{number}] {header}\n{chunk['text']}"
     return excerpt
+
+
+def link_domains_note(sms_text: str) -> str:
+    """Os domínios dos links, extraídos por regex (o modelo de 4B lê mal URLs: «ctt.pt/t/…» ≠ «www.ctt.pt»).
+
+    Só extrai, não diz se o domínio é oficial: essa decisão continua a ser do modelo, com os conselhos oficiais.
+    """
+    domains = list(dict.fromkeys(url_host(raw) for raw in find_raw_urls(sms_text)))
+    if not domains:
+        return "Links na SMS: o sistema não reconheceu nenhum (pode haver links que não reconheceu)."
+    listed = ", ".join(without_delimiters(domain) for domain in domains)
+    return (f"Domínios dos links na SMS (extraídos pelo sistema; os links nunca são abertos): {listed}. "
+            "«www.» não faz parte do domínio: ctt.pt e www.ctt.pt são o mesmo domínio.")
+
+
+def wrap_sms(sms_text: str) -> str:
+    """A SMS como dados, os domínios dos seus links e o lembrete final (igual com e sem RAG)."""
+    return f"{wrap_as_data('SMS a analisar', sms_text)}\n{link_domains_note(sms_text)}\n\n{DATA_REMINDER}"
 
 
 def wrap_excerpts_and_sms(chunks: list[dict], sms_text: str) -> str:
@@ -132,8 +194,7 @@ def wrap_excerpts_and_sms(chunks: list[dict], sms_text: str) -> str:
         excerpts = "\n\n".join(format_excerpt(number, chunk) for number, chunk in enumerate(chunks, start=1))
     else:
         excerpts = "(nenhum excerto encontrado)"
-    content = (f"{wrap_as_data('Excertos de alertas oficiais', excerpts)}\n\n{wrap_as_data('SMS a analisar', sms_text)}"
-               f"\n\n{DATA_REMINDER}")
+    content = f"{wrap_as_data('Excertos de alertas oficiais', excerpts)}\n\n{wrap_sms(sms_text)}"
     return content
 
 
@@ -144,4 +205,14 @@ def build_rag_messages(sms_text: str, chunks: list[dict]) -> list[ChatMessage]:
         messages.append({"role": "user", "content": wrap_excerpts_and_sms([excerpt], example_sms)})
         messages.append({"role": "assistant", "content": json.dumps(example_answer, ensure_ascii=False)})
     messages.append({"role": "user", "content": wrap_excerpts_and_sms(chunks, sms_text)})
+    return messages
+
+
+def build_llm_only_messages(sms_text: str) -> list[ChatMessage]:
+    """O mesmo pedido sem RAG (sem excertos): a linha de base da avaliação, para medir o que o RAG acrescenta."""
+    messages = [{"role": "system", "content": build_system_prompt(LLM_ONLY_TASK)}]
+    for example_sms, example_answer in LLM_ONLY_EXAMPLES:
+        messages.append({"role": "user", "content": wrap_sms(example_sms)})
+        messages.append({"role": "assistant", "content": json.dumps(example_answer, ensure_ascii=False)})
+    messages.append({"role": "user", "content": wrap_sms(sms_text)})
     return messages
