@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import config
 from core.llm_local import LlamaCppGenerator, TextGenerator
-from core.prompts import build_rag_messages
+from core.prompts import build_llm_only_messages, build_rag_messages
 from rag.search import ChunkSearcher
 
 VERDICTS = ("fraudulent", "legitimate", "inconclusive")
@@ -100,4 +100,11 @@ class SmsAnalyser:
         if on_step:
             on_step(STEP_GENERATED, excerpts)
         analysis = parse_answer(raw_answer, excerpts)
+        return analysis
+
+    def analyse_without_sources(self, sms_text: str) -> Analysis:
+        """O mesmo LLM sem RAG (só a SMS): a linha de base da avaliação, verificada da mesma forma."""
+        text = validate_sms(sms_text)
+        raw_answer = self._generator.generate(build_llm_only_messages(text))
+        analysis = parse_answer(raw_answer, [])
         return analysis
