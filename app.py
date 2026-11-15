@@ -86,13 +86,14 @@ textarea { caret-color: var(--focus); }
 [data-testid="stFormSubmitButton"] button { padding: 0.75rem 1rem; font-size: 1rem; font-weight: 600;
   transition: background-color 0.15s var(--ease), transform 0.15s var(--ease); }
 [data-testid="stFormSubmitButton"] button:hover { background: var(--primary-strong); border-color: var(--primary-strong); }
-[data-testid="stFormSubmitButton"] button:active { transform: scale(0.99); }
+[data-testid="stFormSubmitButton"] button:active,
+[data-testid="stButton"] button:active { transform: scale(0.98); }
 [data-testid="stFormSubmitButton"] button:focus-visible,
 [data-testid="stButton"] button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: none; }
 .ss-try { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 1.5rem 0 0.25rem;
           animation: ss-rise 0.6s var(--ease) 0.16s both; }
 [data-testid="stButton"] button[kind="tertiary"] { color: var(--ink-soft); font-size: 0.9rem; padding: 0.2rem 0.4rem;
-  transition: color 0.15s var(--ease); }
+  transition: color 0.15s var(--ease), transform 0.1s var(--ease); }
 [data-testid="stButton"] button[kind="tertiary"]:hover { color: var(--ink); text-decoration: underline;
   text-underline-offset: 0.25em; }
 .ss-note { text-align: center; color: var(--muted); font-size: 0.8rem; line-height: 1.5; margin: 3.5rem auto 0; max-width: 32rem; }
@@ -111,7 +112,7 @@ textarea { caret-color: var(--focus); }
 .ss-steps { list-style: none; margin: 1.75rem auto 0 !important; padding: 0 !important; max-width: 26rem; display: grid; gap: 1rem; }
 .ss-steps li { display: flex; gap: 0.85rem; align-items: flex-start; margin: 0 !important; padding: 0 !important; }
 .ss-steps li::marker { content: none; }
-.ss-mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1.5px solid var(--line);
+.ss-mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1.5px solid var(--muted);
            display: grid; place-items: center; margin-top: 0.05rem; }
 .ss-steps strong { display: block; font-weight: 600; color: var(--muted); line-height: 1.4; }
 .ss-detail { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.1rem; }
@@ -125,7 +126,7 @@ textarea { caret-color: var(--focus); }
 /* 3. resultado: o relatório do caso */
 [data-testid="stButton"] button[kind="secondary"] { background: transparent; border: 1px solid var(--line);
   color: var(--ink-soft); border-radius: 999px; padding: 0.35rem 0.95rem; min-height: 0;
-  transition: border-color 0.15s var(--ease), color 0.15s var(--ease); }
+  transition: border-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.1s var(--ease); }
 [data-testid="stButton"] button[kind="secondary"]:hover { border-color: var(--focus); color: var(--ink); }
 .ss-quote { margin: 1.5rem 0 1rem; color: var(--ink-soft); font-size: 0.92rem; line-height: 1.55; white-space: pre-line;
             animation: ss-rise 0.45s var(--ease) both; }
@@ -133,11 +134,11 @@ textarea { caret-color: var(--focus); }
               text-transform: uppercase; margin-bottom: 0.3rem; }
 .ss-report { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
              box-shadow: var(--shadow); overflow: hidden; animation: ss-rise 0.5s var(--ease) 0.05s both; }
-.ss-report > section, .ss-report > footer { animation: ss-rise 0.5s var(--ease) both; }
-.ss-report > :nth-child(2) { animation-delay: 0.20s; }
-.ss-report > :nth-child(3) { animation-delay: 0.27s; }
-.ss-report > :nth-child(4) { animation-delay: 0.34s; }
-.ss-report > :nth-child(5) { animation-delay: 0.41s; }
+.ss-report > section, .ss-report > footer { animation: ss-rise 0.35s var(--ease) both; }
+.ss-report > :nth-child(2) { animation-delay: 0.10s; }
+.ss-report > :nth-child(3) { animation-delay: 0.14s; }
+.ss-report > :nth-child(4) { animation-delay: 0.18s; }
+.ss-report > :nth-child(5) { animation-delay: 0.22s; }
 
 .ss-verdict { display: flex; gap: 1rem; align-items: center; padding: 1.5rem 1.6rem; border-bottom: 1px solid var(--line); }
 .ss-badge { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center;
@@ -187,7 +188,10 @@ textarea { caret-color: var(--focus); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .ss-evidence::after { display: none; }
+  /* sem rodar nem deslizar, mas o passo em curso continua a mostrar que a análise está a correr */
+  .ss-steps li.active .ss-mark { border-color: var(--focus); animation: ss-pulse 1.6s ease-in-out infinite !important; }
 }
+@keyframes ss-pulse { 50% { opacity: 0.35; } }
 @media (max-width: 640px) {
   .ss-hero { margin-top: 8vh; } .ss-stage { margin-top: 6vh; }
   .ss-verdict, .ss-block, .ss-foot { padding-left: 1.15rem; padding-right: 1.15rem; }
@@ -302,6 +306,7 @@ def report_html(analysis: Analysis, elapsed_seconds: float) -> str:
 
 # --- Ecrãs ---------------------------------------------------------------------------------------
 INPUT, RUNNING, RESULT = "input", "running", "result"
+UNEXPECTED_ERROR_MESSAGE = "Ocorreu um erro no modelo local durante a análise. Tente de novo."
 INPUT_SCREEN_ELEMENTS = 9     # ≥ elementos do ecrã de entrada (título, erros, formulário, exemplos, nota)
 
 
@@ -365,6 +370,9 @@ def running_screen(analyser: SmsAnalyser, lock: threading.Lock) -> None:
             st.session_state["elapsed"] = time.perf_counter() - start_time
     except (ValueError, LLMUnavailableError) as error:
         st.session_state["error"] = str(error)     # mostrado no ecrã de entrada, para onde se volta
+        go(INPUT)
+    except Exception:   # fronteira da interface: um erro inesperado do llama-cpp não pode prender o ecrã da análise
+        st.session_state["error"] = UNEXPECTED_ERROR_MESSAGE
         go(INPUT)
     else:
         go(RESULT)
