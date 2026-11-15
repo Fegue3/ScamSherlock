@@ -16,15 +16,14 @@
     "code_sha256": {
       "core/prompts.py": "6013d7e17ea0181ab11cf0638e00fd12a54cc61c8cf00f5d9ff0738450e7a0d5",
       "rag/search.py": "9dedf0f29c6b3702c8a4f1ee3477bfda5f22cbb621199bc41bfc3affd130b9c0",
-      "config.py": "bfd494040429b37e330104e84c176e8a5e105f4bc81b3fd83c8bc72018f571d3"
+      "config.py": "f8f418cb5c42ab1e6d154fbb8aedbe68a26a2243604f8af0c07c084901dc1d28"
     },
     "data_sha256": {
       "chunks.jsonl": "968556e7f9bf3d3c7b4d3cfc275baf2a74a0169bf43e0ccadfdf950c8b00ed1b",
-      "sms.jsonl": "408cdfa73b159a77ae571deeb7eb8aff2b9fdd36676ac5c766513ee5579140ff",
-      "ptpt_sms.csv": "23526d0a3365e5c7f6d53d150a8215fc914c44a537d63949a0f9b7cc33f89d2d"
+      "ptpt_sms.csv": "6960df3a3408a22d33a6a2257b037a53a91959bfebf243afe013257bef2458c5"
     },
     "git": {
-      "commit": "07cd15748913f6e0a473af4466aa4ab97df6d7c8",
+      "commit": "181d27c564b5d638043ad5f08ffebc35d3652f01",
       "uncommitted_changes": true
     },
     "versions": {
@@ -36,30 +35,30 @@
   "test_set": {
     "messages": 117,
     "message_ids": [
-      "sms_2fa15a0848",
-      "sms_43d8c1d146",
-      "sms_75870c55ae",
-      "sms_d8ccb1909f",
-      "sms_d23498fa06",
-      "sms_b642ae10e3",
-      "sms_a1e8add1e2",
-      "sms_2b30de30fb",
-      "sms_4c345bca71",
-      "sms_98bea1a973",
-      "sms_d7b2845bd8",
-      "sms_3fea9fec86",
-      "sms_8a9d8be6c6",
-      "sms_9c02751af2",
-      "sms_2af50e5bbb",
-      "sms_6ed1134dc9",
-      "sms_30f9d4a198",
-      "sms_4ff5196b74",
-      "sms_a075c4cb1e",
-      "sms_1ea98f252d",
-      "sms_a4df25af11",
-      "sms_939fe37744",
-      "sms_d0a4f8e996",
-      "sms_c83171e5a1",
+      "ctt_01",
+      "ctt_02",
+      "ctt_03",
+      "ctt_04",
+      "ctt_05",
+      "ctt_06",
+      "ctt_07",
+      "ctt_08",
+      "ctt_09",
+      "ctt_10",
+      "ctt_11",
+      "ctt_12",
+      "ctt_13",
+      "ctt_14",
+      "ctt_15",
+      "ctt_16",
+      "ctt_17",
+      "ctt_18",
+      "ctt_19",
+      "ctt_20",
+      "ctt_21",
+      "ctt_22",
+      "ctt_23",
+      "ctt_24",
       "ptpt_001",
       "ptpt_003",
       "ptpt_004",
@@ -384,18 +383,18 @@
     }
   },
   "retrieval": {
-    "recall@1": 0.5416666666666666,
-    "recall@4": 0.625,
-    "mrr@4": 0.576388888888889
+    "recall@1": 0.5833333333333334,
+    "recall@4": 0.6666666666666666,
+    "mrr@4": 0.6180555555555556
   },
   "citations": {
     "answers_with_citations": 97,
-    "answers_citing_source_alert": 15,
+    "answers_citing_source_alert": 16,
     "answers_with_warnings": 0
   },
   "rag_errors": [
     {
-      "message_id": "sms_d8ccb1909f",
+      "message_id": "ctt_04",
       "expected": "legitimate",
       "rag_verdict": "inconclusive",
       "text": "Apresente o codigo PIN 5188 ao distribuidor. A sua encomenda de Amazon vai ser entregue hoje até as 19:00. Saiba mais em ctt.pt/t/DW842531148PT",

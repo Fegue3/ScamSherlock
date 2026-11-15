@@ -206,6 +206,10 @@ estes números).
 | Falsos alarmes | 10 | 8 |
 | Inconclusivos | 5 | 5 |
 
+Os números da v10 são já com as 24 SMS CTT transcritas à mão (a v6 foi medida com o texto lido pelo modelo de visão,
+com 4 erros). Com o texto corrigido, a pesquisa melhora um pouco: alerta de origem em 1.º lugar em 58%, entre os 4
+excertos em 67% (MRR@4 = 0,62), citado em 16 respostas. Sem RAG: 65/77 fraudes, 20/40 legítimas, 19 inconclusivos.
+
 Passaram a legítimas o código da Amazon, o aviso da DPD com código e a publicidade de Halloween; o PIN de entrega dos
 CTT passou de fraude a inconclusivo; uma notificação do Facebook passou de legítima a fraude. Os códigos da Bolt e do
 GoWi-Fi continuam a ser dados como fraude. Como a frase foi escrita a olhar para estes erros, o ganho (+2 legítimas
