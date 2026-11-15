@@ -1,10 +1,16 @@
-"""Leitura/escrita de JSONL e identificadores curtos. As saídas são reescritas por inteiro (correr duas vezes não duplica)."""
+"""Leitura/escrita de JSONL e hashes. As saídas são reescritas por inteiro (correr duas vezes não duplica)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 from pathlib import Path
+
+
+def sha256_text(text: str) -> str:
+    """Impressão digital de um texto (para registar exatamente que dados foram usados)."""
+    digest = hashlib.sha256(text.encode("utf-8"))
+    return digest.hexdigest()
 
 
 def short_hash(text: str, length: int) -> str:

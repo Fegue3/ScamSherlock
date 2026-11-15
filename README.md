@@ -7,12 +7,12 @@ com um LLM local e RAG sobre alertas oficiais. Documentação em `docs/`: [PRD](
 
 ```bash
 python3 -m pip install --user --break-system-packages -r requirements.txt
-python3 -m scripts.setup.download_models      # LLM candidatos (.gguf + projetor de visão) -> models/llm/
-python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos, chunks, SMS de teste)
+python3 -m scripts.setup.download_models      # LLM candidatos (.gguf) -> models/llm/
+python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos e chunks)
 ```
 
-O `build_corpus` descarrega as fontes e transcreve as capturas de SMS (só o que ainda falta) e depois,
-offline, gera os documentos limpos, os chunks do RAG e as SMS de teste, e valida tudo.
+O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
+chunks do RAG, e valida tudo.
 Ver [docs/CORPUS.md](docs/CORPUS.md).
 
 ### LLM na GPU (NVIDIA)
@@ -61,9 +61,9 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 - `app.py`: interface Streamlit (só em localhost, sem telemetria: `.streamlit/config.toml`)
 - `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
-- `dataset/`: SMS reais de teste (a partir das transcrições das capturas CTT)
+- `data/ptpt_sms.csv`: conjunto de teste, SMS reais transcritas à mão (capturas em `../Fotos-Scam/`, fora do git)
 - `results/`: saídas da avaliação (entregues no ZIP)
-- `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus e as SMS de teste), `llm/` (comparar os LLM),
+- `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM),
   `evaluate.py` (avaliação).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
