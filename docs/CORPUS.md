@@ -1,12 +1,13 @@
 # Corpus do ScamSherlock
 
-O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus é:
+O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus tem duas partes:
 
 | Ficheiro | O que é | Para quê |
 |---|---|---|
 | `documents.jsonl` (76) → `chunks.jsonl` (277) | alertas e guias oficiais, limpos e cortados em excertos | a «biblioteca» que o RAG pesquisa e o LLM cita |
+| `sms.jsonl` (57) | SMS reais das capturas publicadas nos alertas CTT | testar o sistema; no fim, medir se o veredicto do LLM acerta |
 
-As 57 SMS de teste (`sms.jsonl`, transcritas das capturas dos alertas CTT) só servem para a avaliação final: o código que as cria está no git (commit `bc6873f`: `dataset/sms.py`, `scripts/corpus/transcribe_ctt_sms.py`, `core/vision_local.py`, `core/urls.py`) e volta na fase de avaliação.
+Não há classificador treinado: as SMS não são dados de treino. A avaliação (`scripts/evaluate.py`) usa-as; ver o README.
 
 ```bash
 python3 -m scripts.corpus.build_corpus                          # constrói tudo (com os originais em disco, offline)
@@ -18,9 +19,11 @@ python3 -m rag.search "encomenda retida taxa alfandegária"      # pesquisar os 
 ```text
 data/sources_manifest.json                      lista curada das fontes (versionada)
   1. scripts/corpus/fetch_corpus.py              Internet · → data/corpus/raw/ (35 HTML/PDF; só o que falta)
-  2. rag/ingest.py                               → data/corpus/documents.jsonl
-  3. rag/chunking.py                             → data/corpus/chunks.jsonl
-  4. validação (IDs únicos, chunks = fatias exatas do documento)
+  2. scripts/corpus/transcribe_ctt_sms.py        visão local · → ctt_sms_transcriptions.json (só o que falta)
+  3. rag/ingest.py                               → data/corpus/documents.jsonl
+  4. rag/chunking.py                             → data/corpus/chunks.jsonl
+  5. dataset/sms.py                              → data/corpus/sms.jsonl
+  6. validação (IDs únicos, chunks = fatias exatas do documento, SMS sem classe)
 ```
 
 `data/corpus/` não é versionado (licenças por confirmar). Os ficheiros em `raw/` nunca são alterados; `--refresh` guarda uma cópia em `data/corpus_backup_<data>/` antes de refazer.
@@ -50,6 +53,9 @@ data/sources_manifest.json                      lista curada das fontes (version
 
 **Chunk:** `chunk_id` (`<doc_id>-C001`) · `doc_id` · `text` = `documento.text[start_char:end_char]` · `start_char`/`end_char` · `page` (PDF) · `section` (último título) · `title` · `organization` · `publication_date` · `source_url` · `themes` · `near_duplicate_group` (para a pesquisa não devolver cinco alertas iguais).
 ~900 caracteres por chunk, máximo 1 400, sobreposição até 200 com frases inteiras (`config.CHUNK_*`).
+
+**SMS:** `message_id` · `text` (normalizado: acentos, maiúsculas e pontuação mantidos) · `text_original` · `text_hash` · `sender` · `doc_id`/`alert_title`/`alert_date`/`image_url` (de onde veio) · `conversation_id`/`conversation_size` (mensagens da mesma captura) · `quality_flags` (`incomplete`, `url_only`) · `urls` (cada link e, se for o caso, a instituição de que é domínio oficial) · `suggestion` (o que o alerta CTT indica sobre a SMS; resposta esperada para a avaliação final, não dada ao LLM) · `exact_duplicate_of`.
+`is_sms` só diz se a imagem era uma SMS ou um site; não é a classe.
 
 ## O que foi corrigido na versão anterior (auditoria de 13/11/2026)
 
