@@ -28,7 +28,7 @@ import config
 from core.io_utils import short_hash, write_jsonl
 from rag.ctt_page import GENERAL_ADVICE_TITLE, find_general_advice, find_sms_alerts
 from rag.extraction import TextBlock, assemble, clean_blocks, html_to_blocks, pdf_to_blocks, read_html
-from rag.sources import DocumentSpec, SourceSpec, load_sources
+from rag.sources import ADVICE, DocumentSpec, SourceSpec, load_sources
 
 UNDATED = "0000"
 DOC_ID_HASH_LENGTH = 6
@@ -42,6 +42,7 @@ class ExtractedDocument:
     publication_date: str | None
     blocks: list[TextBlock]
     image_urls: tuple[str, ...] = ()
+    kind: str | None = None        # None: usa o tipo do documento no manifesto
 
 
 # --- Parsers --------------------------------------------------------------------------------
@@ -86,7 +87,7 @@ class CttAlertsParser(SourceParser):
         if advice is None:
             print(f"[AVISO] {spec.file}: secção de conselhos gerais não encontrada (o título mudou?)")
             return documents
-        documents.append(ExtractedDocument(GENERAL_ADVICE_TITLE, None, html_to_blocks([advice])))
+        documents.append(ExtractedDocument(GENERAL_ADVICE_TITLE, None, html_to_blocks([advice]), kind=ADVICE))
         return documents
 
 
@@ -131,6 +132,7 @@ def build_document(source: SourceSpec, spec: DocumentSpec, extracted: ExtractedD
         "text": text,
         "blocks": block_spans,
         "image_urls": list(extracted.image_urls),
+        "kind": extracted.kind or spec.kind,
         "duplicate_of": None,
         "near_duplicate_group": None,
     }
