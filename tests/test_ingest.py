@@ -6,7 +6,6 @@ from bs4 import BeautifulSoup
 
 import config
 from rag.chunking import ChunkingParameters, chunk_document, sentence_spans, validate_chunks
-from rag.ctt_page import SmsTranscription, parse_transcription_answer
 from rag.extraction import (
     HEADING,
     LIST_ITEM,
@@ -153,13 +152,6 @@ def test_duplicates_are_flagged_not_removed():
     assert documents[0]["duplicate_of"] == "CTT-new"            # o mais recente é o original
     assert documents[2]["near_duplicate_group"] == "CTT-new"
     assert documents[3]["near_duplicate_group"] is None         # BCP não está marcado no manifesto
-
-
-def test_transcription_answer_is_read_from_code_fence():
-    answer = '```json\n{"is_sms": true, "sender": "CTT", "messages": ["Olá"]}\n```'
-    assert parse_transcription_answer(answer) == SmsTranscription(True, "CTT", ("Olá",))
-    assert parse_transcription_answer("não sei") is None
-    assert parse_transcription_answer('{"is_sms": true, "messages": "Olá"}') is None   # texto, não lista
 
 
 # --- Chunks -----------------------------------------------------------------------------------

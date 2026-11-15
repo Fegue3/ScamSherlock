@@ -9,9 +9,10 @@ import pytest
 
 import config
 from core.io_utils import read_jsonl
+from scripts.evaluate import load_test_messages
 from rag.sources import load_sources
 
-GENERATED_FILES = (config.CORPUS_DOCUMENTS_PATH, config.CHUNKS_PATH, config.SMS_PATH)
+GENERATED_FILES = (config.CORPUS_DOCUMENTS_PATH, config.CHUNKS_PATH)
 MIN_SMS_CHARS_FOR_LEAK_CHECK = 30
 
 pytestmark = pytest.mark.skipif(
@@ -32,7 +33,7 @@ def chunks():
 
 @pytest.fixture(scope="module")
 def messages():
-    return read_jsonl(config.SMS_PATH)
+    return load_test_messages()
 
 
 def test_every_manifest_file_is_in_the_corpus(documents):
@@ -57,11 +58,12 @@ def test_rag_index_does_not_contain_the_test_sms(chunks, messages):
             assert not any(message["text"] in text for text in chunk_texts), message["message_id"]
 
 
-def test_sms_come_from_existing_alerts_and_have_no_class(documents, messages):
+def test_ctt_sms_point_to_existing_alerts(documents, messages):
+    """O `source_alert` das SMS CTT tem de existir no corpus, senão a pesquisa não pode ser medida."""
     doc_ids = {document["doc_id"] for document in documents}
-    for message in messages:
-        assert message["doc_id"] in doc_ids
-        assert "is_sms" not in message
+    ctt_messages = [message for message in messages if message["doc_id"]]
+    assert ctt_messages
+    assert all(message["doc_id"] in doc_ids for message in ctt_messages)
 
 
 class NetworkBlocked(RuntimeError):
@@ -77,7 +79,7 @@ def test_offline_build_has_no_errors_and_is_repeatable(monkeypatch, tmp_path):
 
     Escreve numa pasta temporária: os testes nunca alteram o corpus que a aplicação e a avaliação usam.
     """
-    output_names = ("CORPUS_DOCUMENTS_PATH", "CHUNKS_PATH", "SMS_PATH")
+    output_names = ("CORPUS_DOCUMENTS_PATH", "CHUNKS_PATH")
     for name in output_names:
         monkeypatch.setattr(config, name, tmp_path / getattr(config, name).name)
     built_files = [getattr(config, name) for name in output_names]

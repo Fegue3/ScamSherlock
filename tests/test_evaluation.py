@@ -2,17 +2,13 @@
 
 import pytest
 
-from scripts.evaluate import load_ptpt_messages, relevant_doc_ids, split_by_conversation, relevant_rank, retrieval_metrics, select_test_messages, verdict_metrics
+from scripts.evaluate import load_test_messages, relevant_doc_ids, relevant_rank, retrieval_metrics, verdict_metrics
 
 
 def message(message_id, label, doc_id="A", duplicate_of=None, conversation_id=None):
     return {"message_id": message_id, "suggestion": {"label": label}, "exact_duplicate_of": duplicate_of, "doc_id": doc_id,
             "conversation_id": conversation_id or message_id}
 
-
-def test_only_labelled_messages_and_one_copy_each():
-    messages = [message("1", "fraudulent"), message("2", None), message("3", "fraudulent", duplicate_of="1")]
-    assert [m["message_id"] for m in select_test_messages(messages)] == ["1"]
 
 
 def test_relevant_alert_includes_the_original_and_its_rewordings():
@@ -43,28 +39,20 @@ def test_verdict_metrics_read_inconclusive_two_ways():
     assert metrics["confusion_matrix"] == [[1, 1, 1], [1, 1, 0]]
 
 
-def test_split_keeps_conversations_together_and_shares_the_legitimate_ones():
-    messages = [message("1", "fraudulent", conversation_id="c1"), message("2", "legitimate", conversation_id="c1"),
-                message("3", "fraudulent", conversation_id="c2"), message("4", "legitimate", conversation_id="c2"),
-                message("5", "fraudulent", conversation_id="c3"), message("6", "fraudulent", conversation_id="c4")]
-    subsets = split_by_conversation(messages)
-    for subset in subsets.values():
-        assert len({m["conversation_id"] for m in subset}) * 2 >= 2
-        assert sum(m["suggestion"]["label"] == "legitimate" for m in subset) == 1
-    assert split_by_conversation(messages) == subsets          # determinística
 
 
-
-def test_ptpt_keeps_labelled_messages_and_one_copy_each(tmp_path):
-    path = tmp_path / "ptpt.csv"
-    path.write_text("message_id,capture,sender,received,label,text,note,duplicate_of\n"
-                    "a,1.jpeg,X,,fraudulent,Pague em ctt-taxas.com,,\n"
-                    "b,2.jpeg,X,,,Publicidade,sem rótulo,\n"
-                    "c,3.jpeg,X,,legitimate,\"Olá\nAté logo\",,\n"
-                    "d,4.jpeg,X,,fraudulent,Pague em ctt-taxa.com,só muda o link,a\n", encoding="utf-8")
-    messages = load_ptpt_messages(path)
+def test_test_set_keeps_counted_labels_one_copy_each_and_the_source_alert(tmp_path):
+    path = tmp_path / "sms.csv"
+    path.write_text("message_id,capture,sender,received,label,text,note,duplicate_of,source_alert\n"
+                    "a,1.jpeg,X,,fraudulent,Pague em ctt-taxas.com,,,CTT-2024-A\n"
+                    "b,2.jpeg,X,,casino,Rodadas gratis,,,\n"
+                    "c,3.jpeg,X,,legitimate,\"Olá\nAté logo\",,,\n"
+                    "d,4.jpeg,X,,fraudulent,Pague em ctt-taxa.com,só muda o link,a,\n", encoding="utf-8")
+    messages = load_test_messages(path)
     assert [m["message_id"] for m in messages] == ["a", "c"]
     assert messages[1]["text"] == "Olá\nAté logo"
+    assert (messages[0]["doc_id"], messages[0]["origin"]) == ("CTT-2024-A", "ctt")     # SMS CTT: mede a pesquisa
+    assert (messages[1]["doc_id"], messages[1]["origin"]) == (None, "ptpt")
 
 
 def test_summary_measures_retrieval_only_on_sms_with_a_source_alert_and_splits_by_origin():
