@@ -1,12 +1,13 @@
 # Corpus do ScamSherlock
 
-O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus é:
+O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus é a biblioteca que o RAG pesquisa:
 
 | Ficheiro | O que é | Para quê |
 |---|---|---|
 | `documents.jsonl` (76) → `chunks.jsonl` (277) | alertas e guias oficiais, limpos e cortados em excertos | a «biblioteca» que o RAG pesquisa e o LLM cita |
 
-As 57 SMS de teste (`sms.jsonl`, transcritas das capturas dos alertas CTT) só servem para a avaliação final: o código que as cria está no git (commit `bc6873f`: `dataset/sms.py`, `scripts/corpus/transcribe_ctt_sms.py`, `core/vision_local.py`, `core/urls.py`) e volta na fase de avaliação.
+As SMS de teste não fazem parte do corpus: estão em `data/ptpt_sms.csv`, transcritas à mão (ver o README e o PRD §5).
+Não há classificador treinado: as SMS não são dados de treino.
 
 ```bash
 python3 -m scripts.corpus.build_corpus                          # constrói tudo (com os originais em disco, offline)
@@ -51,6 +52,9 @@ data/sources_manifest.json                      lista curada das fontes (version
 **Chunk:** `chunk_id` (`<doc_id>-C001`) · `doc_id` · `text` = `documento.text[start_char:end_char]` · `start_char`/`end_char` · `page` (PDF) · `section` (último título) · `title` · `organization` · `publication_date` · `source_url` · `themes` · `near_duplicate_group` (para a pesquisa não devolver cinco alertas iguais).
 ~900 caracteres por chunk, máximo 1 400, sobreposição até 200 com frases inteiras (`config.CHUNK_*`).
 
+**SMS:** `message_id` · `text` (normalizado: acentos, maiúsculas e pontuação mantidos) · `text_original` · `text_hash` · `sender` · `doc_id`/`alert_title`/`alert_date`/`image_url` (de onde veio) · `conversation_id`/`conversation_size` (mensagens da mesma captura) · `quality_flags` (`incomplete`, `url_only`) · `urls` (cada link e, se for o caso, a instituição de que é domínio oficial) · `suggestion` (o que o alerta CTT indica sobre a SMS; resposta esperada para a avaliação final, não dada ao LLM) · `exact_duplicate_of`.
+`is_sms` só diz se a imagem era uma SMS ou um site; não é a classe.
+
 ## O que foi corrigido na versão anterior (auditoria de 13/11/2026)
 
 A ingestão antiga gerava 71 documentos com estes problemas, agora resolvidos em `rag/ingest.py`:
@@ -64,7 +68,7 @@ A ingestão antiga gerava 71 documentos com estes problemas, agora resolvidos em
 
 ## Limitações e lacunas
 
-- **SMS de teste:** todas de entregas (CTT/«Correio»/DHL) e só 9 candidatas a legítimas. O texto vem de um modelo de visão e não foi conferido letra a letra. 2 capturas ocultam parte do texto e 15 SMS usam formas do português do Brasil.
+- **SMS de teste dos CTT:** as 24 de teste foram transcritas à mão das capturas publicadas nos alertas (até 15/11/2026 eram lidas por um modelo de visão local, sem conferência; a comparação com as imagens encontrou 4 erros, um deles uma SMS reduzida ao link). São todas de entregas e só 4 são legítimas.
 - **Corpus:** nenhum documento sobre burlas em plataformas de compra e venda nem sobre falso apoio técnico. Só 1–2 sobre burla familiar, emprego (ambos DECO, licença restrita), serviços públicos digitais, Segurança Social, energia e portagens. Para estes casos o sistema tem de dizer «inconclusivo».
 - **Fontes a avaliar** (nada descarregado; confirmar URL e condições de reutilização antes): Polícia Judiciária, PSP/GNR, Portal do Cliente Bancário (Banco de Portugal), CNCS, Segurança Social, SNS 24, IEFP, centros de ajuda OLX/Vinted, Microsoft (burlas de suporte técnico). Para acrescentar: manifesto → `build_corpus`.
 - **Segurança:** SMS e documentos são dados não fiáveis; nenhum link é seguido. A construção corre com a rede bloqueada (verificado por teste).

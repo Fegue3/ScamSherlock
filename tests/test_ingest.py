@@ -165,7 +165,7 @@ def long_document():
               TextBlock(HEADING, "Detalhes"), TextBlock(PARAGRAPH, LONG_PARAGRAPH, page=2)]
     text, spans = assemble(blocks)
     return {"doc_id": "DOC-1", "text": text, "blocks": spans, "title": "T", "organization": "O",
-            "publication_date": None, "source_url": "u", "themes": [], "near_duplicate_group": None,
+            "publication_date": None, "source_url": "u", "themes": [], "near_duplicate_group": None, "kind": "alert",
             "duplicate_of": None}
 
 

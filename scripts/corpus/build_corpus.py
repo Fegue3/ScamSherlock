@@ -6,11 +6,12 @@ Passos (cada um salta o que já está feito ou reescreve as suas saídas, por is
     3. rag.chunking        → data/corpus/chunks.jsonl                  (offline)
     4. validação dos dois ficheiros
 
-Com os originais já em disco, nada acede à Internet.
+Com os ficheiros de 1 já em disco, nada acede à Internet.
+As SMS de teste não saem daqui: estão em data/ptpt_sms.csv, transcritas à mão.
 
 Uso:
     python3 -m scripts.corpus.build_corpus
-    python3 -m scripts.corpus.build_corpus --refresh              # guarda o corpus em data/corpus_backup_<data>/ e refaz do zero
+    python3 -m scripts.corpus.build_corpus --refresh   # guarda o corpus em data/corpus_backup_<data>/ e refaz do zero
 """
 
 import argparse

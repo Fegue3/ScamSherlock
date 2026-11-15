@@ -1,8 +1,9 @@
-numpy
-scikit-learn
-streamlit
-pytest
-huggingface_hub   # apenas para a preparação (download de modelos/dados), nunca em execução
-llama-cpp-python
-beautifulsoup4    # ingestão do corpus (HTML)
-pymupdf           # ingestão do corpus (PDF)
+# Versões fixas: as usadas na avaliação (results/*/summary.json); outras podem dar números diferentes.
+numpy==2.3.5
+scikit-learn==1.9.1
+streamlit==1.67.0
+pytest==9.0.2
+huggingface_hub==2.4.0   # apenas para a preparação (download de modelos/dados), nunca em execução
+llama-cpp-python==0.3.36
+beautifulsoup4==4.14.3    # ingestão do corpus (HTML)
+pymupdf==2.1           # ingestão do corpus (PDF)

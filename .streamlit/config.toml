@@ -8,15 +8,15 @@ address = "localhost"
 [client]
 toolbarMode = "minimal"   # sem o botão «Deploy» (Streamlit Cloud): a aplicação é só local
 
-# Tokens base do sistema de design (os restantes estão em app.py, em :root). Source Sans vem com o
+# Tokens base do sistema de design: os mesmos valores de app.py (:root) — mudar sempre nos dois sítios. Source Sans vem com o
 # Streamlit: nenhum pedido à Internet.
 [theme]
 base = "dark"
-primaryColor = "#1F6FCC"             # azul de segurança: botão e foco
-backgroundColor = "#0A1628"          # azul-noite (toda a página)
-secondaryBackgroundColor = "#0C1A2E" # campos de texto
-textColor = "#E8EEF7"
-borderColor = "#22385A"
+primaryColor = "#2563C9"             # azul de segurança: botão e foco
+backgroundColor = "#0B1220"          # azul-noite (toda a página)
+secondaryBackgroundColor = "#0D1626" # campos de texto
+textColor = "#E7ECF4"
+borderColor = "#1F2C44"
 font = "sans-serif"
 headingFont = "sans-serif"
 baseRadius = "0.75rem"

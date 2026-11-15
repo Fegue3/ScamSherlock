@@ -6,10 +6,15 @@
       "organization": "CTT – Correios de Portugal",
       "parser": "ctt_alerts",
       "remove_near_duplicates": true,
-      "themes": ["entregas"],
+      "themes": [
+        "entregas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://www.ctt.pt/transversais/alertas-de-phishing", "file": "ctt_alertas.html"}
+        {
+          "url": "https://www.ctt.pt/transversais/alertas-de-phishing",
+          "file": "ctt_alertas.html"
+        }
       ]
     },
     {
@@ -17,23 +22,137 @@
       "organization": "Ministério Público – Gabinete Cibercrime da PGR",
       "parser": "pdf",
       "start_marker": "ALERTA CIBERCRIME",
-      "themes": ["boas_praticas"],
+      "themes": [
+        "boas_praticas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.10.08-alerta-phishing-banco-ctt.pdf", "file": "mp_2026-10-08_banco_ctt.pdf", "title": "Alerta Cibercrime: phishing – Banco CTT", "publication_date": "2026-10-08", "themes": ["bancos"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.06.15-alerta-phishing-e-burla-falsos-bancarios.pdf", "file": "mp_2026-06-15_falsos_bancarios.pdf", "title": "Alerta Cibercrime: phishing e burla por falsos agentes bancários", "publication_date": "2026-06-15", "themes": ["bancos"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.04.20-alerta-phishing-tap.pdf", "file": "mp_2026-04-20_tap.pdf", "title": "Alerta Cibercrime: phishing – falsos reembolsos da TAP", "publication_date": "2026-04-20", "themes": ["reembolsos"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.04.06-burlas-supostas-dividas-a-at.pdf", "file": "mp_2026-04-06_dividas_at.pdf", "title": "Alerta Cibercrime: burla – falsas dívidas à Autoridade Tributária", "publication_date": "2026-04-06", "themes": ["financas"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.01.29-burlas-supostas-dividas-seguranca-social.pdf", "file": "mp_2026-01-29_dividas_seguranca_social.pdf", "title": "Alerta Cibercrime: burla – falsas dívidas à Segurança Social", "publication_date": "2026-01-29", "themes": ["seguranca_social"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.01.20-alerta-phishing-autenticacao.pdf", "file": "mp_2026-01-20_autenticacao_gov.pdf", "title": "Alerta Cibercrime: phishing abusando da plataforma autenticação.gov", "publication_date": "2026-01-20", "themes": ["entidades_publicas"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2025.09.11-alerta-phishing-continente-visa.pdf", "file": "mp_2025-09-11_continente_visa.pdf", "title": "Alerta Cibercrime: obtenção ilícita de dados de cartões de crédito (uso abusivo do nome Cartão Continente Visa)", "publication_date": "2025-09-11", "themes": ["bancos"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2025.08.19-burlas-supostas-dividas-sns.pdf", "file": "mp_2025-08-19_dividas_sns.pdf", "title": "Alerta Cibercrime: burla – falsas dívidas ao SNS", "publication_date": "2025-08-19", "themes": ["saude"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/burlas_supostas_dividas_at_2024-06-05.pdf", "file": "mp_2024-06-05_dividas_at.pdf", "title": "Alerta Cibercrime: burla – falsas dívidas à Autoridade Tributária (2024)", "publication_date": "2024-06-05", "themes": ["financas"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/2024-03-12-alerta-phishing-cgd.pdf", "file": "mp_2024-03-12_cgd.pdf", "title": "Alerta Cibercrime: phishing dirigido a clientes da Caixa Geral de Depósitos", "publication_date": "2024-03-12", "themes": ["bancos"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/burlas_supostas_dividas_edp_2.pdf", "file": "mp_2023-03-23_dividas_edp.pdf", "title": "Alerta Cibercrime: burlas – falsas dívidas à EDP", "publication_date": "2023-03-23", "themes": ["energia"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/2022-10-10_alerta_phishing_via_verde_2.pdf", "file": "mp_2022-10-10_via_verde.pdf", "title": "Alerta Cibercrime: phishing de cartões bancários usando a imagem da Via Verde", "publication_date": "2022-10-10", "themes": ["portagens"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/alerta_mensagens_fraudulentas_2020-04-14_5.pdf", "file": "mp_2020-04-14_mensagens_fraudulentas.pdf", "title": "Alerta Cibercrime: mensagens eletrónicas fraudulentas (malware, phishing, burlas)", "publication_date": "2020-04-14", "themes": ["boas_praticas"]},
-        {"url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/alerta_phishing_montepio_sms_2019_10_2.pdf", "file": "mp_2019-10-07_montepio_sms.pdf", "title": "Alerta Cibercrime: phishing por SMS dirigido a clientes do Montepio Geral", "publication_date": "2019-10-07", "themes": ["bancos"]}
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.10.08-alerta-phishing-banco-ctt.pdf",
+          "file": "mp_2026-10-08_banco_ctt.pdf",
+          "title": "Alerta Cibercrime: phishing – Banco CTT",
+          "publication_date": "2026-10-08",
+          "themes": [
+            "bancos"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.06.15-alerta-phishing-e-burla-falsos-bancarios.pdf",
+          "file": "mp_2026-06-15_falsos_bancarios.pdf",
+          "title": "Alerta Cibercrime: phishing e burla por falsos agentes bancários",
+          "publication_date": "2026-06-15",
+          "themes": [
+            "bancos"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.04.20-alerta-phishing-tap.pdf",
+          "file": "mp_2026-04-20_tap.pdf",
+          "title": "Alerta Cibercrime: phishing – falsos reembolsos da TAP",
+          "publication_date": "2026-04-20",
+          "themes": [
+            "reembolsos"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.04.06-burlas-supostas-dividas-a-at.pdf",
+          "file": "mp_2026-04-06_dividas_at.pdf",
+          "title": "Alerta Cibercrime: burla – falsas dívidas à Autoridade Tributária",
+          "publication_date": "2026-04-06",
+          "themes": [
+            "financas"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.01.29-burlas-supostas-dividas-seguranca-social.pdf",
+          "file": "mp_2026-01-29_dividas_seguranca_social.pdf",
+          "title": "Alerta Cibercrime: burla – falsas dívidas à Segurança Social",
+          "publication_date": "2026-01-29",
+          "themes": [
+            "seguranca_social"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2026.01.20-alerta-phishing-autenticacao.pdf",
+          "file": "mp_2026-01-20_autenticacao_gov.pdf",
+          "title": "Alerta Cibercrime: phishing abusando da plataforma autenticação.gov",
+          "publication_date": "2026-01-20",
+          "themes": [
+            "entidades_publicas"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2025.09.11-alerta-phishing-continente-visa.pdf",
+          "file": "mp_2025-09-11_continente_visa.pdf",
+          "title": "Alerta Cibercrime: obtenção ilícita de dados de cartões de crédito (uso abusivo do nome Cartão Continente Visa)",
+          "publication_date": "2025-09-11",
+          "themes": [
+            "bancos"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/editor-files/2025.08.19-burlas-supostas-dividas-sns.pdf",
+          "file": "mp_2025-08-19_dividas_sns.pdf",
+          "title": "Alerta Cibercrime: burla – falsas dívidas ao SNS",
+          "publication_date": "2025-08-19",
+          "themes": [
+            "saude"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/burlas_supostas_dividas_at_2024-06-05.pdf",
+          "file": "mp_2024-06-05_dividas_at.pdf",
+          "title": "Alerta Cibercrime: burla – falsas dívidas à Autoridade Tributária (2024)",
+          "publication_date": "2024-06-05",
+          "themes": [
+            "financas"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/2024-03-12-alerta-phishing-cgd.pdf",
+          "file": "mp_2024-03-12_cgd.pdf",
+          "title": "Alerta Cibercrime: phishing dirigido a clientes da Caixa Geral de Depósitos",
+          "publication_date": "2024-03-12",
+          "themes": [
+            "bancos"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/burlas_supostas_dividas_edp_2.pdf",
+          "file": "mp_2023-03-23_dividas_edp.pdf",
+          "title": "Alerta Cibercrime: burlas – falsas dívidas à EDP",
+          "publication_date": "2023-03-23",
+          "themes": [
+            "energia"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/2022-10-10_alerta_phishing_via_verde_2.pdf",
+          "file": "mp_2022-10-10_via_verde.pdf",
+          "title": "Alerta Cibercrime: phishing de cartões bancários usando a imagem da Via Verde",
+          "publication_date": "2022-10-10",
+          "themes": [
+            "portagens"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/alerta_mensagens_fraudulentas_2020-04-14_5.pdf",
+          "file": "mp_2020-04-14_mensagens_fraudulentas.pdf",
+          "title": "Alerta Cibercrime: mensagens eletrónicas fraudulentas (malware, phishing, burlas)",
+          "publication_date": "2020-04-14",
+          "themes": [
+            "boas_praticas"
+          ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/alerta_phishing_montepio_sms_2019_10_2.pdf",
+          "file": "mp_2019-10-07_montepio_sms.pdf",
+          "title": "Alerta Cibercrime: phishing por SMS dirigido a clientes do Montepio Geral",
+          "publication_date": "2019-10-07",
+          "themes": [
+            "bancos"
+          ]
+        }
       ]
     },
     {
@@ -41,13 +160,36 @@
       "organization": "Autoridade Tributária e Aduaneira",
       "parser": "article",
       "content_selector": "div.ms-rtestate-field",
-      "themes": ["financas"],
+      "themes": [
+        "financas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-02-11-2026.aspx", "file": "at_2026-11-02.html", "title": "Alerta de segurança: e-mails e SMS falsos em nome da AT (recomendações)", "publication_date": "2026-11-02"},
-        {"url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-20260618.aspx", "file": "at_2026-06-18.html", "title": "Alerta de segurança: e-mails e SMS a pedir pagamento para regularizar a situação tributária", "publication_date": "2026-06-18"},
-        {"url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-20260206.aspx", "file": "at_2026-02-06.html", "title": "Alerta de segurança: SMS com link para regularizar a situação tributária", "publication_date": "2026-02-06"},
-        {"url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta_seguranca_29_02_2024.aspx", "file": "at_2024-02-29.html", "title": "Alerta de segurança: SMS a pedir para ligar para número falso da AT", "publication_date": "2024-02-29"}
+        {
+          "url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-02-11-2026.aspx",
+          "file": "at_2026-11-02.html",
+          "title": "Alerta de segurança: e-mails e SMS falsos em nome da AT (recomendações)",
+          "publication_date": "2026-11-02",
+          "kind": "advice"
+        },
+        {
+          "url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-20260618.aspx",
+          "file": "at_2026-06-18.html",
+          "title": "Alerta de segurança: e-mails e SMS a pedir pagamento para regularizar a situação tributária",
+          "publication_date": "2026-06-18"
+        },
+        {
+          "url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta-seguranca-20260206.aspx",
+          "file": "at_2026-02-06.html",
+          "title": "Alerta de segurança: SMS com link para regularizar a situação tributária",
+          "publication_date": "2026-02-06"
+        },
+        {
+          "url": "https://info.portaldasfinancas.gov.pt/pt/destaques/Paginas/Alerta_seguranca_29_02_2024.aspx",
+          "file": "at_2024-02-29.html",
+          "title": "Alerta de segurança: SMS a pedir para ligar para número falso da AT",
+          "publication_date": "2024-02-29"
+        }
       ]
     },
     {
@@ -55,10 +197,17 @@
       "organization": "gov.pt / Agência para a Reforma Tecnológica do Estado (ARTE)",
       "parser": "article",
       "content_selector": "div[class*=markdownContent]",
-      "themes": ["entidades_publicas"],
+      "themes": [
+        "entidades_publicas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://www.gov.pt/informacoes-e-ajuda/burlas-e-sms-fraudulentas-em-nome-de-chave-movel-digital-gov-pt-ou-autenticacao-gov", "file": "gov_cmd.html", "title": "Burlas e SMS fraudulentas em nome de Chave Móvel Digital, gov.pt ou Autenticação.gov", "publication_date": "2026-09-24"}
+        {
+          "url": "https://www.gov.pt/informacoes-e-ajuda/burlas-e-sms-fraudulentas-em-nome-de-chave-movel-digital-gov-pt-ou-autenticacao-gov",
+          "file": "gov_cmd.html",
+          "title": "Burlas e SMS fraudulentas em nome de Chave Móvel Digital, gov.pt ou Autenticação.gov",
+          "publication_date": "2026-09-24"
+        }
       ]
     },
     {
@@ -66,10 +215,17 @@
       "organization": "XXV Governo Constitucional / SNS",
       "parser": "article",
       "content_selector": "article.communication-details section.body",
-      "themes": ["saude"],
+      "themes": [
+        "saude"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://portugal.gov.pt/pt/gc25/comunicacao/noticias/governo-alerta-para-comunicacoes-fraudulentas-em-nome-do-sns", "file": "sns_2025-11-10.html", "title": "Governo alerta para comunicações fraudulentas em nome do SNS", "publication_date": "2025-11-10"}
+        {
+          "url": "https://portugal.gov.pt/pt/gc25/comunicacao/noticias/governo-alerta-para-comunicacoes-fraudulentas-em-nome-do-sns",
+          "file": "sns_2025-11-10.html",
+          "title": "Governo alerta para comunicações fraudulentas em nome do SNS",
+          "publication_date": "2025-11-10"
+        }
       ]
     },
     {
@@ -77,11 +233,24 @@
       "organization": "Caixa Geral de Depósitos",
       "parser": "article",
       "content_selector": "div.textcontent",
-      "themes": ["bancos"],
+      "themes": [
+        "bancos"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/22-10-2026-fraude-sms-chamadas-falsas.aspx", "file": "cgd_2026-10-22.html", "title": "Fraude de SMS e falsas chamadas: SMS que pede contacto para um número falso", "publication_date": "2026-10-22"},
-        {"url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/17-06-2026-fraude-sms-chamadas-falsas.aspx", "file": "cgd_2026-06-17.html", "title": "Fraude de SMS e chamadas falsas: como funciona e como se proteger", "publication_date": "2026-06-17"}
+        {
+          "url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/22-10-2026-fraude-sms-chamadas-falsas.aspx",
+          "file": "cgd_2026-10-22.html",
+          "title": "Fraude de SMS e falsas chamadas: SMS que pede contacto para um número falso",
+          "publication_date": "2026-10-22"
+        },
+        {
+          "url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/17-06-2026-fraude-sms-chamadas-falsas.aspx",
+          "file": "cgd_2026-06-17.html",
+          "title": "Fraude de SMS e chamadas falsas: como funciona e como se proteger",
+          "publication_date": "2026-06-17",
+          "kind": "advice"
+        }
       ]
     },
     {
@@ -90,24 +259,60 @@
       "parser": "article",
       "content_selector": "div.col-md-12",
       "stop_marker": "O millenniumbcp.pt é um serviço",
-      "themes": ["bancos"],
+      "themes": [
+        "bancos"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-sms-novo-acesso-mbway-marco-2024.html", "file": "bcp_2024-03-20.html", "title": "Alerta para SMS «novo acesso» supostamente enviado pelo MB WAY", "publication_date": "2024-03-20"},
-        {"url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-chave-movel-digital-abril-2024.html", "file": "bcp_2024-04-12.html", "title": "Fraude Chave Móvel Digital seguida de chamada de falso colaborador do banco", "publication_date": "2024-04-12"},
-        {"url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-confirme-cancelamento-transacao-dezembro-2023.html", "file": "bcp_2023-12-04.html", "title": "Fraude «Atualizar o acesso à conta»", "publication_date": "2023-12-04"},
-        {"url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-mensagens-com-link.html", "file": "bcp_2023-02-16.html", "title": "Fraude: mensagens com link (SMS e e-mails) em nome do banco", "publication_date": "2023-02-16"},
-        {"url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-sms-com-links-fraudulentos.html", "file": "bcp_2022-11-16.html", "title": "SMS com link fraudulento para «verificar as suas informações»", "publication_date": "2022-11-16"}
+        {
+          "url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-sms-novo-acesso-mbway-marco-2024.html",
+          "file": "bcp_2024-03-20.html",
+          "title": "Alerta para SMS «novo acesso» supostamente enviado pelo MB WAY",
+          "publication_date": "2024-03-20"
+        },
+        {
+          "url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-chave-movel-digital-abril-2024.html",
+          "file": "bcp_2024-04-12.html",
+          "title": "Fraude Chave Móvel Digital seguida de chamada de falso colaborador do banco",
+          "publication_date": "2024-04-12"
+        },
+        {
+          "url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-confirme-cancelamento-transacao-dezembro-2023.html",
+          "file": "bcp_2023-12-04.html",
+          "title": "Fraude «Atualizar o acesso à conta»",
+          "publication_date": "2023-12-04"
+        },
+        {
+          "url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-fraude-mensagens-com-link.html",
+          "file": "bcp_2023-02-16.html",
+          "title": "Fraude: mensagens com link (SMS e e-mails) em nome do banco",
+          "publication_date": "2023-02-16"
+        },
+        {
+          "url": "https://ind.millenniumbcp.pt/pt/Documents/seguranca-primeiro/alertas/alerta-sms-com-links-fraudulentos.html",
+          "file": "bcp_2022-11-16.html",
+          "title": "SMS com link fraudulento para «verificar as suas informações»",
+          "publication_date": "2022-11-16"
+        }
       ]
     },
     {
       "source_id": "BDP",
       "organization": "Banco de Portugal",
       "parser": "pdf",
-      "themes": ["bancos", "boas_praticas"],
+      "themes": [
+        "bancos",
+        "boas_praticas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://clientebancario.bportugal.pt/sites/default/files/2022-03/Brochura%23ficaadica.pdf", "file": "bdp_ficaadica.pdf", "title": "#ficaadica: dicas de segurança nos canais digitais", "publication_date": "2022-03-16"}
+        {
+          "url": "https://clientebancario.bportugal.pt/sites/default/files/2022-03/Brochura%23ficaadica.pdf",
+          "file": "bdp_ficaadica.pdf",
+          "title": "#ficaadica: dicas de segurança nos canais digitais",
+          "publication_date": "2022-03-16",
+          "kind": "advice"
+        }
       ]
     },
     {
@@ -116,24 +321,78 @@
       "parser": "article",
       "content_selector": "div.wysiwyg",
       "stop_marker": "O conteúdo deste artigo pode ser reproduzido",
-      "themes": ["boas_praticas"],
+      "themes": [
+        "boas_praticas"
+      ],
       "content_license": "reprodução só para fins não comerciais com consentimento expresso da DECO PROteste",
       "documents": [
-        {"url": "https://www.deco.proteste.pt/tecnologia/telemoveis/noticias/sms-fraudulentos-burla-nome-chave-movel-digital-exige-novo-alerta", "file": "deco_2024-10-16.html", "title": "SMS fraudulento: como prevenir e o que fazer se for apanhado", "publication_date": "2024-10-16", "themes": ["premios", "boas_praticas"], "start_marker": "Smishing, o ciberataque da moda"},
-        {"url": "https://www.deco.proteste.pt/tecnologia/ciberseguranca/noticias/ola-mae-ola-pai-defender-burlas", "file": "deco_2025-04-09.html", "title": "«Olá mãe, olá pai»: como proteger-se deste tipo de burlas", "publication_date": "2025-04-09", "themes": ["familiares"]},
-        {"url": "https://www.deco.proteste.pt/tecnologia/ciberseguranca/noticias/mb-way-cuidado-nova-burla", "file": "deco_2026-04-09.html", "title": "Cuidado com nova burla através de MB Way", "publication_date": "2026-04-09", "themes": ["bancos"]},
-        {"url": "https://www.deco.proteste.pt/tecnologia/telemoveis/dicas/spoofing-mensagens-falsas-usurpam-identidade-levam-burlas", "file": "deco_2025-08-14.html", "title": "Spoofing: mensagens falsas usurpam identidade e levam a burlas", "publication_date": "2025-08-14", "themes": ["boas_praticas", "emprego"]},
-        {"url": "https://www.deco.proteste.pt/saude/hospitais-servicos/noticias/sites-mensagens-falsas-nome-sns-que-cuidados-ter", "file": "deco_2025-11-18.html", "title": "Mensagens e sites falsos em nome do SNS 24", "publication_date": "2025-11-18", "themes": ["saude"]}
+        {
+          "url": "https://www.deco.proteste.pt/tecnologia/telemoveis/noticias/sms-fraudulentos-burla-nome-chave-movel-digital-exige-novo-alerta",
+          "file": "deco_2024-10-16.html",
+          "title": "SMS fraudulento: como prevenir e o que fazer se for apanhado",
+          "publication_date": "2024-10-16",
+          "themes": [
+            "premios",
+            "boas_praticas"
+          ],
+          "start_marker": "Smishing, o ciberataque da moda",
+          "kind": "advice"
+        },
+        {
+          "url": "https://www.deco.proteste.pt/tecnologia/ciberseguranca/noticias/ola-mae-ola-pai-defender-burlas",
+          "file": "deco_2025-04-09.html",
+          "title": "«Olá mãe, olá pai»: como proteger-se deste tipo de burlas",
+          "publication_date": "2025-04-09",
+          "themes": [
+            "familiares"
+          ]
+        },
+        {
+          "url": "https://www.deco.proteste.pt/tecnologia/ciberseguranca/noticias/mb-way-cuidado-nova-burla",
+          "file": "deco_2026-04-09.html",
+          "title": "Cuidado com nova burla através de MB Way",
+          "publication_date": "2026-04-09",
+          "themes": [
+            "bancos"
+          ]
+        },
+        {
+          "url": "https://www.deco.proteste.pt/tecnologia/telemoveis/dicas/spoofing-mensagens-falsas-usurpam-identidade-levam-burlas",
+          "file": "deco_2025-08-14.html",
+          "title": "Spoofing: mensagens falsas usurpam identidade e levam a burlas",
+          "publication_date": "2025-08-14",
+          "themes": [
+            "boas_praticas",
+            "emprego"
+          ]
+        },
+        {
+          "url": "https://www.deco.proteste.pt/saude/hospitais-servicos/noticias/sites-mensagens-falsas-nome-sns-que-cuidados-ter",
+          "file": "deco_2025-11-18.html",
+          "title": "Mensagens e sites falsos em nome do SNS 24",
+          "publication_date": "2025-11-18",
+          "themes": [
+            "saude"
+          ]
+        }
       ]
     },
     {
       "source_id": "CNCS",
       "organization": "Centro Nacional de Cibersegurança",
       "parser": "pdf",
-      "themes": ["boas_praticas"],
+      "themes": [
+        "boas_praticas"
+      ],
       "content_license": "por verificar",
       "documents": [
-        {"url": "https://www.cncs.gov.pt/docs/lerantesclicardepois-1.pdf", "file": "cncs_lerantesclicardepois.pdf", "title": "#LerAntesClicarDepois: guia de Internet segura", "publication_date": "2023-05-11"}
+        {
+          "url": "https://www.cncs.gov.pt/docs/lerantesclicardepois-1.pdf",
+          "file": "cncs_lerantesclicardepois.pdf",
+          "title": "#LerAntesClicarDepois: guia de Internet segura",
+          "publication_date": "2023-05-11",
+          "kind": "advice"
+        }
       ]
     }
   ]

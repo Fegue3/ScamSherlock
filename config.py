@@ -18,14 +18,19 @@ for variable_name in OFFLINE_ENVIRONMENT_VARIABLES:
 # --- Caminhos ---------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-CORPUS_DIR = DATA_DIR / "corpus"        # corpus RAG e SMS (não versionado: licenças por confirmar)
+CORPUS_DIR = DATA_DIR / "corpus"        # corpus RAG (não versionado: licenças por confirmar)
 MODELS_DIR = ROOT / "models"            # pesos e índices
+RESULTS_DIR = ROOT / "results"          # saídas da avaliação (scripts/evaluate.py), entregues no ZIP
 
 # --- Corpus (scripts/corpus/build_corpus.py) ---------------------------------------
 SOURCES_MANIFEST_PATH = DATA_DIR / "sources_manifest.json"  # entregue no ZIP
 CORPUS_RAW_DIR = CORPUS_DIR / "raw"                          # HTML/PDF descarregados (nunca alterados)
 CORPUS_DOCUMENTS_PATH = CORPUS_DIR / "documents.jsonl"       # um documento limpo por linha
 CHUNKS_PATH = CORPUS_DIR / "chunks.jsonl"                    # excertos que o RAG pesquisa e cita
+# Conjunto de teste (scripts/evaluate.py): SMS reais transcritas à mão das capturas em ../Fotos-Scam/ (fora do git),
+# as dos alertas CTT (com o alerta de origem em `source_alert`) e as recebidas em 5 telemóveis. Rótulo dado à mão;
+# nomes e números dos destinatários anonimizados.
+PTPT_SMS_PATH = DATA_DIR / "ptpt_sms.csv"
 CORPUS_FETCH_TIMEOUT_SECONDS = 30
 CORPUS_FETCH_USER_AGENT = "ScamSherlock-corpus-fetch/1.0 (projeto academico)"
 
@@ -43,9 +48,8 @@ CHUNK_MAX_CHARS = 1400             # nunca ultrapassado, exceto se uma única pa
 CHUNK_OVERLAP_CHARS = 200          # frases finais repetidas no início do chunk seguinte (≤ este valor)
 CHUNK_MIN_CHARS = 40               # chunks mais pequenos juntam-se ao anterior
 
-# RAG: quantos excertos o LLM recebe e quantos candidatos se pedem antes de tirar os alertas repetidos
+# RAG: quantos excertos o LLM recebe (um deles é sempre um conselho geral; ver rag/search.py)
 RAG_TOP_K = 4
-RAG_CANDIDATE_POOL = 50
 
 # Entrada do utilizador: SMS mais compridas não cabem no contexto do LLM junto com os excertos
 SMS_MAX_CHARS = 2000
@@ -56,8 +60,7 @@ LLM_DIR = MODELS_DIR / "llm"
 
 @dataclass(frozen=True)
 class LLMModelSpec:
-    """Identifica um modelo .gguf: de onde vem (preparação) e onde fica em disco.
-    """
+    """Identifica um modelo .gguf: de onde vem (preparação) e onde fica em disco."""
 
     repo_id: str
     filename: str
@@ -65,7 +68,6 @@ class LLMModelSpec:
     @property
     def path(self) -> Path:
         return LLM_DIR / self.filename
-
 
 
 # Candidatos para o benchmark local. Bits por parâmetro: Q4_K_M ≈ 4,5; Q6_K ≈ 6,6.
@@ -79,7 +81,9 @@ LLM_MODELS = {
         filename="Qwen2.5-7B-Instruct-Q4_K_M.gguf",
     ),
 }
-DEFAULT_LLM_NAME = "qwen3.5-4b"
+# Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
+# SMS legítimas (o Qwen3.5-4B, 0%) e manteve 100% das fraudes; o 4B não distingue domínios oficiais de imitações.
+DEFAULT_LLM_NAME = "qwen2.5-7b"
 LLM_NAME = os.environ.get("SCAMSHERLOCK_LLM", DEFAULT_LLM_NAME)
 LLM_PATH = LLM_MODELS[LLM_NAME].path
 
@@ -87,6 +91,7 @@ LLM_CONTEXT_WINDOW_TOKENS = 4096
 LLM_MAX_OUTPUT_TOKENS = 300   # as respostas têm ~100 tokens; trava um modelo em repetição
 LLM_TEMPERATURE = 0.2   # controla a aleatoriedade na escolha da palavra: queremos respostas estáveis
 LLM_GPU_LAYERS = -1     # convenção do llama.cpp: todas as camadas na GPU (ignorado sem GPU)
+
 
 
 # --- Reprodutibilidade --------------------------------------------------------

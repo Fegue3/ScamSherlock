@@ -16,6 +16,11 @@ from pathlib import Path
 
 import config
 
+# Tipo de documento: alerta sobre uma campanha concreta, ou conselho geral (como reconhecer
+# comunicações verdadeiras e falsas). A pesquisa garante sempre um conselho entre os excertos.
+ALERT = "alert"
+ADVICE = "advice"
+
 
 @dataclass(frozen=True)
 class DocumentSpec:
@@ -27,6 +32,7 @@ class DocumentSpec:
     publication_date: str | None = None
     themes: tuple[str, ...] | None = None  # substitui os temas da fonte
     start_marker: str | None = None        # substitui o marcador de início da fonte
+    kind: str = ALERT                      # ALERT ou ADVICE
 
     @property
     def raw_path(self) -> Path:
@@ -63,6 +69,7 @@ def build_document_spec(document_data: dict) -> DocumentSpec:
         publication_date=document_data.get("publication_date"),
         themes=optional_tuple(document_data.get("themes")),
         start_marker=document_data.get("start_marker"),
+        kind=document_data.get("kind", ALERT),
     )
 
 

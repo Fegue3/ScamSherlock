@@ -218,6 +218,7 @@ def build_chunk(document: dict, number: int, start: int, end: int) -> dict:
         "source_url": document["source_url"],
         "themes": document["themes"],
         "near_duplicate_group": document["near_duplicate_group"],
+        "kind": document["kind"],
     }
 
 

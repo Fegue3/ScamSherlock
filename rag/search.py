@@ -19,6 +19,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 import config
 from core.io_utils import read_jsonl
+from rag.sources import ADVICE
 
 TOKEN = re.compile(r"[a-z0-9]{2,}")
 PORTUGUESE_STOPWORDS = frozenset("""
@@ -43,8 +44,6 @@ def tokenize(text: str) -> list[str]:
 
 
 class TfidfRetriever:
-    name = "tfidf"
-
     def fit(self, texts: list[str]) -> "TfidfRetriever":
         self._vectorizer = TfidfVectorizer(tokenizer=tokenize, lowercase=False, token_pattern=None, sublinear_tf=True)
         self._matrix = self._vectorizer.fit_transform(texts)
@@ -96,9 +95,21 @@ class ChunkSearcher:
         return cls(read_jsonl(config.CHUNKS_PATH))
 
     def retrieve(self, query: str, top_k: int = config.RAG_TOP_K) -> list[tuple[dict, float]]:
-        """Os `top_k` chunks mais parecidos com a pergunta, no máximo um por grupo de alertas iguais."""
-        candidates = self._retriever.search(query, config.RAG_CANDIDATE_POOL)
-        best = collapse_results(candidates, self._groups, top_k)
+        """Os `top_k` chunks mais parecidos com a pergunta, no máximo um por grupo de alertas iguais, e sempre
+        pelo menos um conselho geral.
+
+        O corpus é quase todo feito de alertas de fraude: sem o conselho, uma SMS verdadeira só recebia alertas
+        de burlas parecidas, e a regra que permite reconhecê-la (p. ex. «todos os links CTT começam por
+        www.ctt.pt») nunca chegava ao LLM.
+        """
+        ranked = collapse_results(self._retriever.search(query, len(self.chunks)), self._groups, len(self.chunks))
+        best = ranked[:top_k]
+        has_advice = any(self.chunks[index]["kind"] == ADVICE for index, _ in best)
+        # Sem palavras em comum com nenhum conselho (p. ex. «Ok, chego às 8»), entra o primeiro, com pontuação 0.
+        any_advice = next(((index, 0.0) for index, chunk in enumerate(self.chunks) if chunk["kind"] == ADVICE), None)
+        best_advice = next(((index, score) for index, score in ranked if self.chunks[index]["kind"] == ADVICE), any_advice)
+        if not has_advice and best_advice is not None:
+            best = [*best[:top_k - 1], best_advice]
         results = [(self.chunks[index], score) for index, score in best]
         return results
 

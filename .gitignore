@@ -3,6 +3,7 @@ models/
 data/raw/
 data/processed/
 data/corpus/
+data/external/
 
 # Python
 __pycache__/

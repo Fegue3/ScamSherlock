@@ -5,7 +5,7 @@ import os
 import pytest
 
 import config
-from core.llm_local import GenerationSettings, LlamaCppGenerator, LLMUnavailableError
+from core.llm_local import LlamaCppGenerator, LLMUnavailableError
 
 
 def test_config_forces_offline_mode():
@@ -36,4 +36,4 @@ def test_missing_model_gives_clear_error_without_download(tmp_path):
     messages = [{"role": "user", "content": "olá"}]
 
     with pytest.raises(LLMUnavailableError, match="não encontrado"):
-        generator.generate(messages, GenerationSettings())
+        generator.generate(messages)

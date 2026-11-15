@@ -10,7 +10,6 @@ trocar de motor de inferência ou usar um gerador falso nos testes.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from pathlib import Path
 
 from llama_cpp import Llama
@@ -22,6 +21,7 @@ ChatMessage = dict[str, str]
 
 FIRST_CHOICE_INDEX = 0
 CHAT_TEMPLATE_METADATA_KEY = "tokenizer.chat_template"
+CONTEXT_OVERFLOW_TEXT = "exceed context window"   # parte da mensagem de erro do llama-cpp-python
 MISSING_TOKEN_ID = -1  # convenção do llama.cpp quando o modelo não tem esse token
 
 
@@ -29,17 +29,11 @@ class LLMUnavailableError(RuntimeError):
     """O LLM local não está instalado ou não pôde ser carregado."""
 
 
-@dataclass(frozen=True)
-class GenerationSettings:
-    max_tokens: int = config.LLM_MAX_OUTPUT_TOKENS
-    temperature: float = config.LLM_TEMPERATURE
-
-
 class TextGenerator(ABC):
     """Contrato de qualquer gerador de texto usado pelo ScamSherlock."""
 
     @abstractmethod
-    def generate(self, messages: list[ChatMessage], settings: GenerationSettings) -> str:
+    def generate(self, messages: list[ChatMessage]) -> str:
         """Devolve o texto gerado para uma conversa (mensagens system/user)."""
 
 
@@ -61,10 +55,16 @@ class LlamaCppGenerator(TextGenerator):
         self._model_path = model_path
         self._model = None
 
-    def generate(self, messages: list[ChatMessage], settings: GenerationSettings) -> str:
+    def generate(self, messages: list[ChatMessage]) -> str:
         model = self.load()
-        request = self._build_request(messages, settings)
-        completion = model.create_chat_completion(**request)
+        request = self._build_request(messages)
+        try:
+            completion = model.create_chat_completion(**request)
+        except ValueError as error:   # o limite de caracteres da SMS não chega quando cada carácter vale vários tokens
+            if CONTEXT_OVERFLOW_TEXT not in str(error):
+                raise
+            raise ValueError("A mensagem é demasiado longa para o modelo (por exemplo, muitos emojis ou símbolos). "
+                             "Encurte-a e tente de novo.") from error
         generated_text = extract_generated_text(completion)
         return generated_text
 
@@ -93,11 +93,14 @@ class LlamaCppGenerator(TextGenerator):
         return model
 
     @staticmethod
-    def _build_request(messages: list[ChatMessage], settings: GenerationSettings) -> dict:
+    def _build_request(messages: list[ChatMessage]) -> dict:
         request = {
             "messages": messages,
-            "max_tokens": settings.max_tokens,
-            "temperature": settings.temperature,
+            "max_tokens": config.LLM_MAX_OUTPUT_TOKENS,
+            "temperature": config.LLM_TEMPERATURE,
+            # A seed vai em cada pedido: só ao carregar o modelo, o acaso continuava de pedido para pedido
+            # e a mesma SMS dava respostas diferentes (avaliação impossível de reproduzir).
+            "seed": config.SEED,
         }
         return request
 

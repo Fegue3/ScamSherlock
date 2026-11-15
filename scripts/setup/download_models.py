@@ -36,6 +36,7 @@ def download_llm(name: str) -> None:
     download_file(spec.repo_id, spec.filename)
 
 
+
 def main() -> None:
     requested_names = sys.argv[1:]
     names_to_download = requested_names or list(config.LLM_MODELS)
