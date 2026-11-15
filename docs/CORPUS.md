@@ -1,13 +1,13 @@
 # Corpus do ScamSherlock
 
-O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus tem duas partes:
+O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus é a biblioteca que o RAG pesquisa:
 
 | Ficheiro | O que é | Para quê |
 |---|---|---|
 | `documents.jsonl` (76) → `chunks.jsonl` (277) | alertas e guias oficiais, limpos e cortados em excertos | a «biblioteca» que o RAG pesquisa e o LLM cita |
-| `sms.jsonl` (57) | SMS reais das capturas publicadas nos alertas CTT | testar o sistema; no fim, medir se o veredicto do LLM acerta |
 
-Não há classificador treinado: as SMS não são dados de treino. A avaliação (`scripts/evaluate.py`) usa-as; ver o README.
+As SMS de teste não fazem parte do corpus: estão em `data/ptpt_sms.csv`, transcritas à mão (ver o README e o PRD §5).
+Não há classificador treinado: as SMS não são dados de treino.
 
 ```bash
 python3 -m scripts.corpus.build_corpus                          # constrói tudo (com os originais em disco, offline)
@@ -19,11 +19,9 @@ python3 -m rag.search "encomenda retida taxa alfandegária"      # pesquisar os 
 ```text
 data/sources_manifest.json                      lista curada das fontes (versionada)
   1. scripts/corpus/fetch_corpus.py              Internet · → data/corpus/raw/ (35 HTML/PDF; só o que falta)
-  2. scripts/corpus/transcribe_ctt_sms.py        visão local · → ctt_sms_transcriptions.json (só o que falta)
-  3. rag/ingest.py                               → data/corpus/documents.jsonl
-  4. rag/chunking.py                             → data/corpus/chunks.jsonl
-  5. dataset/sms.py                              → data/corpus/sms.jsonl
-  6. validação (IDs únicos, chunks = fatias exatas do documento, SMS sem classe)
+  2. rag/ingest.py                               → data/corpus/documents.jsonl
+  3. rag/chunking.py                             → data/corpus/chunks.jsonl
+  4. validação (IDs únicos, chunks = fatias exatas do documento)
 ```
 
 `data/corpus/` não é versionado (licenças por confirmar). Os ficheiros em `raw/` nunca são alterados; `--refresh` guarda uma cópia em `data/corpus_backup_<data>/` antes de refazer.
@@ -70,7 +68,7 @@ A ingestão antiga gerava 71 documentos com estes problemas, agora resolvidos em
 
 ## Limitações e lacunas
 
-- **SMS de teste:** todas de entregas (CTT/«Correio»/DHL) e só 9 candidatas a legítimas. O texto vem de um modelo de visão e não foi conferido letra a letra. 2 capturas ocultam parte do texto e 15 SMS usam formas do português do Brasil.
+- **SMS de teste dos CTT:** as 24 de teste foram transcritas à mão das capturas publicadas nos alertas (até 15/11/2026 eram lidas por um modelo de visão local, sem conferência; a comparação com as imagens encontrou 4 erros, um deles uma SMS reduzida ao link). São todas de entregas e só 4 são legítimas.
 - **Corpus:** nenhum documento sobre burlas em plataformas de compra e venda nem sobre falso apoio técnico. Só 1–2 sobre burla familiar, emprego (ambos DECO, licença restrita), serviços públicos digitais, Segurança Social, energia e portagens. Para estes casos o sistema tem de dizer «inconclusivo».
 - **Fontes a avaliar** (nada descarregado; confirmar URL e condições de reutilização antes): Polícia Judiciária, PSP/GNR, Portal do Cliente Bancário (Banco de Portugal), CNCS, Segurança Social, SNS 24, IEFP, centros de ajuda OLX/Vinted, Microsoft (burlas de suporte técnico). Para acrescentar: manifesto → `build_corpus`.
 - **Segurança:** SMS e documentos são dados não fiáveis; nenhum link é seguido. A construção corre com a rede bloqueada (verificado por teste).

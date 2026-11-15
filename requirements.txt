@@ -7,4 +7,3 @@ huggingface_hub==2.4.0   # apenas para a preparação (download de modelos/dados
 llama-cpp-python==0.3.36
 beautifulsoup4==4.14.3    # ingestão do corpus (HTML)
 pymupdf==2.1           # ingestão do corpus (PDF)
-pillow==12.1.1            # ampliar capturas de SMS antes da leitura pelo modelo de visão

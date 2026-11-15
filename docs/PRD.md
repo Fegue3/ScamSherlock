@@ -45,16 +45,17 @@ garantia de segurança; um alerta parecido não prova que aquela SMS é fraude.
 | Ficheiro | Conteúdo | Papel |
 |---|---|---|
 | `data/corpus/documents.jsonl` → `chunks.jsonl` | Alertas e guias oficiais (CTT, PGR/Cibercrime, bancos, AT, DECO…), limpos e cortados em excertos com fonte, data e posição exata | O que o RAG pesquisa e o LLM cita |
-| `data/corpus/sms.jsonl` | 57 SMS reais transcritas das capturas publicadas nos alertas CTT | Conjunto de teste da avaliação final; nunca usado para afinar. O código que o cria sai do projeto até lá (git, commit `bc6873f`) |
+| `data/ptpt_sms.csv` | SMS reais transcritas à mão: as de teste dos alertas CTT (com o alerta de origem, `source_alert`) e as recebidas pelo grupo | Conjunto de teste da avaliação final (§5.1) |
 
 Detalhe das fontes, limpeza e chunking em `docs/CORPUS.md`.
 
 **Regras:**
 
-1. **Nenhuma SMS de teste no índice do RAG** (o teste que o verifica volta com o código da avaliação).
-2. **Resposta esperada** (`suggestion`): `fraudulent` se a SMS foi publicada num alerta CTT e tem um link não oficial;
-   `legitimate` se todos os links vão para o domínio oficial (parte legítima da conversa na captura);
-   sem resposta nos restantes casos (ficam fora das métricas). Nunca é dada ao LLM.
+1. **Nenhuma SMS de teste no índice do RAG** (verificado por `tests/test_data_outputs.py`).
+2. **Resposta esperada** (`label`, nunca dada ao LLM): nas SMS dos alertas CTT, `fraudulent` se tem um link não
+   oficial e `legitimate` se todos os links vão para o domínio oficial (a parte legítima da conversa na captura);
+   nas SMS recebidas, o rótulo de quem a recebeu. Até 15/11/2026 as SMS CTT eram lidas das imagens por um modelo
+   de visão local e rotuladas por esta regra em código; passaram a ser transcritas e rotuladas à mão, como as outras.
 3. Cópias exatas contam uma só vez na avaliação.
 4. O corpus (`data/corpus/`) não vai no ZIP: as licenças não estão confirmadas. Vai o manifesto das fontes e os scripts para o refazer.
 
