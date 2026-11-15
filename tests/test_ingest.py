@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 
 import config
 from rag.chunking import ChunkingParameters, chunk_document, sentence_spans, validate_chunks
+from rag.ctt_page import SmsTranscription, parse_transcription_answer
 from rag.extraction import (
     HEADING,
     LIST_ITEM,
@@ -154,6 +155,13 @@ def test_duplicates_are_flagged_not_removed():
     assert documents[3]["near_duplicate_group"] is None         # BCP não está marcado no manifesto
 
 
+def test_transcription_answer_is_read_from_code_fence():
+    answer = '```json\n{"is_sms": true, "sender": "CTT", "messages": ["Olá"]}\n```'
+    assert parse_transcription_answer(answer) == SmsTranscription(True, "CTT", ("Olá",))
+    assert parse_transcription_answer("não sei") is None
+    assert parse_transcription_answer('{"is_sms": true, "messages": "Olá"}') is None   # texto, não lista
+
+
 # --- Chunks -----------------------------------------------------------------------------------
 
 LONG_PARAGRAPH = " ".join(f"Frase número {number} sobre fraude por SMS." for number in range(1, 15))
@@ -165,7 +173,7 @@ def long_document():
               TextBlock(HEADING, "Detalhes"), TextBlock(PARAGRAPH, LONG_PARAGRAPH, page=2)]
     text, spans = assemble(blocks)
     return {"doc_id": "DOC-1", "text": text, "blocks": spans, "title": "T", "organization": "O",
-            "publication_date": None, "source_url": "u", "themes": [], "near_duplicate_group": None,
+            "publication_date": None, "source_url": "u", "themes": [], "near_duplicate_group": None, "kind": "alert",
             "duplicate_of": None}
 
 

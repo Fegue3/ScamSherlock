@@ -14,7 +14,7 @@ from rag.search import ChunkSearcher
 
 EXCERPT = {"chunk_id": "CTT-A-C001", "doc_id": "CTT-A", "text": "Encomenda retida, taxa a pagar.",
            "title": "Alerta <b>falso</b>", "organization": "CTT", "publication_date": "2025-01-01",
-           "near_duplicate_group": None, "source_url": "https://www.ctt.pt/alertas"}
+           "near_duplicate_group": None, "source_url": "https://www.ctt.pt/alertas", "kind": "alert"}
 
 
 def test_report_has_verdict_reasons_action_and_sources_without_live_links():
@@ -32,6 +32,11 @@ def test_report_has_verdict_reasons_action_and_sources_without_live_links():
 class TooLongGenerator(TextGenerator):
     def generate(self, messages):
         raise ValueError("A mensagem é demasiado longa para o modelo.")
+
+
+class BrokenGenerator(TextGenerator):
+    def generate(self, messages):
+        raise RuntimeError("llama_decode returned -3")
 
 
 class FraudAnswerGenerator(TextGenerator):
@@ -84,4 +89,15 @@ def test_a_failed_analysis_goes_back_to_the_input_with_the_error(monkeypatch):
     app.button(key="analisar").click().run()
     assert not app.exception
     assert "demasiado longa" in app.error[0].value
+    assert app.session_state["screen"] == "input"
+
+
+def test_an_unexpected_model_error_goes_back_to_the_input(monkeypatch):
+    monkeypatch.setattr(SmsAnalyser, "from_disk",
+                        classmethod(lambda cls: cls(BrokenGenerator(), ChunkSearcher([EXCERPT]))))
+    app = AppTest.from_file(str(config.ROOT / "app.py")).run()
+    app.text_area(key="sms").input("Pague em ctt-taxa.cfd/pt")
+    app.button(key="analisar").click().run()
+    assert not app.exception
+    assert "erro no modelo" in app.error[0].value
     assert app.session_state["screen"] == "input"
