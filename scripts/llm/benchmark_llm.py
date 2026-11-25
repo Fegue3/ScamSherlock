@@ -94,6 +94,8 @@ def main() -> None:
     print(f"Camadas na GPU: {config.LLM_GPU_LAYERS} (-1 = todas)")
     searcher = ChunkSearcher.from_disk()
     for model_name, spec in config.LLM_MODELS.items():
+        if model_name == config.ARENA_ATTACKER_LLM_NAME:   # escreve burlas na arena; não é um candidato a detetor
+            continue
         benchmark_model(model_name, spec, searcher)
 
 

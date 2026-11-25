@@ -1,5 +1,9 @@
 # ScamSherlock — PRD
 
+> **Documento de arranque.** Foi o ponto de partida do projeto e deixou de ser atualizado a 15/11/2026: não inclui a
+> arena e fala de versões (v1–v9) cujos resultados já não estão no repositório. Como usar o sistema está no
+> [README](../../README.md); os resultados finais estão em `results/`.
+
 | | |
 |---|---|
 | **O quê** | Análise educativa de SMS potencialmente fraudulentas em português de Portugal, com um **LLM local + RAG** sobre alertas oficiais |

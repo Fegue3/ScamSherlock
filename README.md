@@ -1,7 +1,8 @@
 # ScamSherlock
 
 Sistema local de análise e explicação de possíveis fraudes por SMS em português,
-com um LLM local e RAG sobre alertas oficiais. Documentação em `docs/`: [PRD](docs/PRD.md) e [Corpus](docs/CORPUS.md).
+com um LLM local e RAG sobre alertas oficiais. Documentação: [Corpus](docs/CORPUS.md). O plano com que o
+projeto começou está em [docs/PRD/](docs/PRD/PRD.md).
 
 ## 1. Configuração inicial
 

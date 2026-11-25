@@ -5,7 +5,7 @@ import os
 import pytest
 
 import config
-from core.llm_local import LlamaCppGenerator, LLMUnavailableError
+from core.llm_local import LlamaCppGenerator, LLMUnavailableError, context_overflow_as_user_error
 
 
 def test_config_forces_offline_mode():
@@ -37,3 +37,15 @@ def test_missing_model_gives_clear_error_without_download(tmp_path):
 
     with pytest.raises(LLMUnavailableError, match="não encontrado"):
         generator.generate(messages)
+
+
+def test_a_context_overflow_becomes_a_message_the_user_can_act_on():
+    with pytest.raises(ValueError, match="demasiado longa"):
+        with context_overflow_as_user_error():
+            raise ValueError("Requested tokens (5000) exceed context window of 4096")
+
+
+def test_other_value_errors_pass_through_unchanged():
+    with pytest.raises(ValueError, match="outro erro"):
+        with context_overflow_as_user_error():
+            raise ValueError("outro erro")

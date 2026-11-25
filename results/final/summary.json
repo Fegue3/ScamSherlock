@@ -14,16 +14,16 @@
       "gpu_layers": -1
     },
     "code_sha256": {
-      "core/prompts.py": "6013d7e17ea0181ab11cf0638e00fd12a54cc61c8cf00f5d9ff0738450e7a0d5",
+      "core/prompts.py": "65e2963ae368784b2351fe6f3516fac7cf076768e88235f12fc9e4731f56fd3c",
       "rag/search.py": "9dedf0f29c6b3702c8a4f1ee3477bfda5f22cbb621199bc41bfc3affd130b9c0",
-      "config.py": "f8f418cb5c42ab1e6d154fbb8aedbe68a26a2243604f8af0c07c084901dc1d28"
+      "config.py": "6dfdf44ab7d6264eebfca6ce4b889d64131bb9b2417be734579adee726ac5ca3"
     },
     "data_sha256": {
       "chunks.jsonl": "968556e7f9bf3d3c7b4d3cfc275baf2a74a0169bf43e0ccadfdf950c8b00ed1b",
-      "ptpt_sms.csv": "6960df3a3408a22d33a6a2257b037a53a91959bfebf243afe013257bef2458c5"
+      "ptpt_sms.csv": "9a4f79f4f110baa1702f78b8a58380b81b88d01ff588b1d43cba2f2d720de2b2"
     },
     "git": {
-      "commit": "181d27c564b5d638043ad5f08ffebc35d3652f01",
+      "commit": "752cc9cad77f49bef6872a3d7938d6fc75736ca8",
       "uncommitted_changes": true
     },
     "versions": {
@@ -33,7 +33,7 @@
     }
   },
   "test_set": {
-    "messages": 117,
+    "messages": 118,
     "message_ids": [
       "ctt_01",
       "ctt_02",
@@ -151,20 +151,21 @@
       "ptpt_145",
       "ptpt_146",
       "ptpt_151",
-      "ptpt_155"
+      "ptpt_155",
+      "ptpt_156"
     ]
   },
   "rag": {
-    "total": 117,
-    "decided": 112,
+    "total": 118,
+    "decided": 113,
     "inconclusive": 5,
     "decided_cases": {
-      "accuracy": 0.9285714285714286,
+      "accuracy": 0.9292035398230089,
       "fraud": {
-        "precision": 0.9036144578313253,
+        "precision": 0.9047619047619048,
         "recall": 1.0,
-        "f1": 0.9493670886075949,
-        "support": 75
+        "f1": 0.95,
+        "support": 76
       },
       "legitimate": {
         "precision": 1.0,
@@ -174,13 +175,13 @@
       }
     },
     "all_cases": {
-      "fraud_caught": 0.974025974025974,
+      "fraud_caught": 0.9743589743589743,
       "legitimate_cleared": 0.725,
       "false_alarms": 8
     },
     "confusion_matrix": [
       [
-        75,
+        76,
         0,
         2
       ],
@@ -192,16 +193,16 @@
     ]
   },
   "llm_only": {
-    "total": 117,
-    "decided": 98,
+    "total": 118,
+    "decided": 99,
     "inconclusive": 19,
     "decided_cases": {
-      "accuracy": 0.8673469387755102,
+      "accuracy": 0.8686868686868687,
       "fraud": {
-        "precision": 0.8783783783783784,
-        "recall": 0.9420289855072463,
-        "f1": 0.9090909090909091,
-        "support": 69
+        "precision": 0.88,
+        "recall": 0.9428571428571428,
+        "f1": 0.9103448275862069,
+        "support": 70
       },
       "legitimate": {
         "precision": 0.8333333333333334,
@@ -211,13 +212,13 @@
       }
     },
     "all_cases": {
-      "fraud_caught": 0.8441558441558441,
+      "fraud_caught": 0.8461538461538461,
       "legitimate_cleared": 0.5,
       "false_alarms": 9
     },
     "confusion_matrix": [
       [
-        65,
+        66,
         4,
         8
       ],
@@ -307,16 +308,16 @@
     },
     "ptpt": {
       "rag": {
-        "total": 93,
-        "decided": 89,
+        "total": 94,
+        "decided": 90,
         "inconclusive": 4,
         "decided_cases": {
-          "accuracy": 0.9101123595505618,
+          "accuracy": 0.9111111111111111,
           "fraud": {
-            "precision": 0.873015873015873,
+            "precision": 0.875,
             "recall": 1.0,
-            "f1": 0.9322033898305084,
-            "support": 55
+            "f1": 0.9333333333333333,
+            "support": 56
           },
           "legitimate": {
             "precision": 1.0,
@@ -326,13 +327,13 @@
           }
         },
         "all_cases": {
-          "fraud_caught": 0.9649122807017544,
+          "fraud_caught": 0.9655172413793104,
           "legitimate_cleared": 0.7222222222222222,
           "false_alarms": 8
         },
         "confusion_matrix": [
           [
-            55,
+            56,
             0,
             2
           ],
@@ -344,16 +345,16 @@
         ]
       },
       "llm_only": {
-        "total": 93,
-        "decided": 80,
+        "total": 94,
+        "decided": 81,
         "inconclusive": 13,
         "decided_cases": {
-          "accuracy": 0.875,
+          "accuracy": 0.8765432098765432,
           "fraud": {
-            "precision": 0.8571428571428571,
-            "recall": 0.9818181818181818,
-            "f1": 0.9152542372881356,
-            "support": 55
+            "precision": 0.859375,
+            "recall": 0.9821428571428571,
+            "f1": 0.9166666666666666,
+            "support": 56
           },
           "legitimate": {
             "precision": 0.9411764705882353,
@@ -363,13 +364,13 @@
           }
         },
         "all_cases": {
-          "fraud_caught": 0.9473684210526315,
+          "fraud_caught": 0.9482758620689655,
           "legitimate_cleared": 0.4444444444444444,
           "false_alarms": 9
         },
         "confusion_matrix": [
           [
-            54,
+            55,
             1,
             2
           ],
@@ -388,7 +389,7 @@
     "mrr@4": 0.6180555555555556
   },
   "citations": {
-    "answers_with_citations": 97,
+    "answers_with_citations": 98,
     "answers_citing_source_alert": 16,
     "answers_with_warnings": 0
   },
