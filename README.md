@@ -64,18 +64,30 @@ SCAMSHERLOCK_LLM=qwen2.5-3b python3 -m scripts.evaluate --name arena/defensor_3b
 
 O defensor da arena é o 3B, porque o 7B da análise não cabe na GPU de 6 GB ao lado do atacante.
 
+Dona Albertina (um LLM português, o [AMALIA](https://huggingface.co/amalia-llm), finge ser a vítima para gastar o tempo
+ao burlão sem dizer três segredos inventados):
+
+```bash
+python3 -m scripts.bait_campaign      # 30 conversas (10 cenários × 3) → results/bait/ (~15 min)
+```
+
+Quem decide se um segredo escapou é o código (`core/bait.py`), nunca um LLM. O burlão e a Albertina não cabem juntos na
+GPU: cada um entra na sua vez (≈5 s por turno).
+
 Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 
 ## 4. Estrutura
 
 - `app.py`: interface Streamlit (só em localhost, sem telemetria: `.streamlit/config.toml`)
-- `app_arena.py`: aba «Arena» da interface (atacante contra defensor)
-- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local, duelos da arena (`arena.py`)
+- `app_arena.py` e `app_bait.py`: abas «Arena» (atacante contra defensor) e «Albertina» (a vítima fingida)
+- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local, duelos da arena (`arena.py`),
+  conversas da Albertina (`bait.py`)
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
 - `data/ptpt_sms.csv`: conjunto de teste, SMS reais transcritas à mão (capturas em `../Fotos-Scam/`, fora do git)
 - `results/`: saídas da avaliação (entregues no ZIP)
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM),
-  `evaluate.py` (avaliação), `arena_tournament.py` (torneios da arena).
+  `evaluate.py` (avaliação), `arena_tournament.py` (torneios da arena), `bait_campaign.py` (conversas
+  da Albertina).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
   **não entregar** (excluídos pelo `.gitignore`)

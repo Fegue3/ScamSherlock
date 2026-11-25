@@ -184,6 +184,25 @@ class GpuModelSwitcher:
             yield from members
 
 
+class TakingTurnsGenerator(TextGenerator):
+    """Põe o seu modelo na GPU (e tira de lá os outros) antes de cada resposta: para modelos que não cabem juntos."""
+
+    def __init__(self, generator: TextGenerator, take_the_gpu: Callable[[], None]):
+        self._generator = generator
+        self._take_the_gpu = take_the_gpu
+
+    def generate(self, messages: list[ChatMessage]) -> str:
+        self._take_the_gpu()
+        generated_text = self._generator.generate(messages)
+        return generated_text
+
+    def generate_streaming(self, messages: list[ChatMessage], on_partial_text: PartialTextCallback,
+                           seed: int | None = None) -> str:
+        self._take_the_gpu()
+        generated_text = self._generator.generate_streaming(messages, on_partial_text, seed)
+        return generated_text
+
+
 @contextmanager
 def context_overflow_as_user_error() -> Iterator[None]:
     """Traduz o erro do llama-cpp para uma SMS com tokens a mais numa mensagem que o utilizador percebe.

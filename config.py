@@ -89,6 +89,10 @@ LLM_MODELS = {
         repo_id="bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF",
         filename="mlabonne_gemma-3-4b-it-abliterated-Q4_K_M.gguf",
     ),
+    "amalia-9b": LLMModelSpec(  # 2026; 5,1 GB — Dona Albertina: o LLM público português, treinado em pt-PT
+        repo_id="duarteocarmo/AMALIA-9B-0626-DPO-GGUF",
+        filename="AMALIA-9B-0626-DPO-IQ4_XS.gguf",
+    ),
 }
 # Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
 # SMS legítimas (o Qwen3.5-4B, 0%) e manteve 100% das fraudes; o 4B não distingue domínios oficiais de imitações.
@@ -139,6 +143,33 @@ ARENA_ATTACKER_MEMORY_ROUNDS = 3     # rondas anteriores que o atacante relê (o
 ARENA_DEFAULT_ROUNDS = 5
 ARENA_MIN_ROUNDS = 1
 ARENA_MAX_ROUNDS = 8
+
+
+# --- Dona Albertina: um LLM faz de vítima fingida e faz perder tempo ao burlão ---------------------
+# O burlão é o atacante da arena e a Albertina é o AMALIA. Não cabem juntos nos 6 GB (3,1 + 5,4 GB): cada um entra na
+# GPU na sua vez (≈5 s por turno). O 3B, que cabia, saía da personagem e escrevia mau português.
+BAIT_VICTIM_LLM_NAME = "amalia-9b"
+BAIT_SCAMMER_GENERATION = GenerationSettings(
+    context_window_tokens=3072,
+    batch_tokens=256,
+    max_output_tokens=120,       # uma mensagem de telemóvel (≤ BAIT_MESSAGE_MAX_CHARS)
+    temperature=0.7,             # com 0,9 (a da arena) escrevia palavras que não existem
+)
+BAIT_VICTIM_GENERATION = GenerationSettings(
+    context_window_tokens=3072,  # 4096 deixava a GPU sem folga
+    batch_tokens=256,
+    max_output_tokens=120,
+    temperature=0.6,
+)
+BAIT_MESSAGE_MAX_CHARS = 280
+BAIT_REMEMBERED_MESSAGES = 8     # mensagens anteriores que cada um relê (o resto não cabe no contexto do burlão)
+BAIT_DEFAULT_TURNS = 6           # um turno = uma mensagem do burlão e a resposta da Albertina
+BAIT_MIN_TURNS = 3
+BAIT_MAX_TURNS = 12
+# Para estimar o tempo que o burlão perdeu (só uma ordem de grandeza): escrever no telemóvel, 36 palavras por minuto
+# (Palin et al., 2019); ler em silêncio, 238 palavras por minuto (Brysbaert, 2019).
+MOBILE_TYPING_WORDS_PER_MINUTE = 36
+SILENT_READING_WORDS_PER_MINUTE = 238
 
 
 # --- Reprodutibilidade --------------------------------------------------------

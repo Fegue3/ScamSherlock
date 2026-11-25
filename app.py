@@ -1,4 +1,5 @@
-"""Interface do ScamSherlock. Duas abas: «Analisar SMS» e «Arena» (atacante contra defensor, em app_arena.py).
+"""Interface do ScamSherlock. Três abas: «Analisar SMS», «Arena» (atacante contra defensor, em app_arena.py) e
+«Albertina» (a vítima fingida que faz perder tempo ao burlão, em app_bait.py).
 
 A análise tem três ecrãs, um de cada vez:
 
@@ -24,7 +25,9 @@ import streamlit as st
 import config
 from core.analysis import STEP_GENERATED, STEP_RETRIEVED, Analysis, SmsAnalyser, validate_sms
 from app_arena import ArenaModels, arena_view, build_arena, leave_running_duel, short_organizations, text
-from core.llm_local import GpuModelSwitcher, LLMUnavailableError
+from app_bait import bait_view, leave_running_conversation, start_from_sms
+from core.bait import BaitConversation, build_scammer_generator, build_victim_generator
+from core.llm_local import GpuModelSwitcher, LLMUnavailableError, TakingTurnsGenerator
 
 # --- Sistema de design ---------------------------------------------------------------------------
 # Ícones desenhados (24×24, traço 2). O Streamlit remove <svg> do HTML, por isso entram como máscara
@@ -38,6 +41,12 @@ ICONS = {
     "chevron": '<path d="m6 9 6 6 6-6"/>',
     "external": '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     "sword": '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
+    "granny": '<g stroke-width="1.5"><circle cx="12" cy="3.9" r="2.3"/><circle cx="12" cy="14" r="7.6"/>'
+              '<path d="M4.9 11.4c3.4.2 5.8-1.3 7.1-4.2 1.3 2.9 3.7 4.4 7.1 4.2"/><circle cx="9.1" cy="14.6" r="2"/>'
+              '<circle cx="14.9" cy="14.6" r="2"/><path d="M11.1 14.4c.5-.4 1.3-.4 1.8 0"/>'
+              '<path d="M10 18.6c1.2.8 2.8.8 4 0"/></g>',
+    "lock": '<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+    "unlock": '<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 6.7-1.4"/>',
     "shield": '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
 }
 
@@ -84,6 +93,8 @@ textarea { caret-color: var(--focus); }
 .ss-hero h1 { font-size: clamp(2.1rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.08;
               margin: 0 0 0.85rem; padding: 0; color: var(--ink); }
 .ss-hero p { color: var(--ink-soft); font-size: 1.08rem; line-height: 1.55; margin: 0 auto; max-width: 30rem; }
+button[data-variant="segmented_control"][data-selected="true"] * { color: #fff; }
+button[data-variant="segmented_control"][data-selected="true"] { background: rgba(37, 99, 201, 0.38); }
 [data-testid="stForm"] { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
                          box-shadow: var(--shadow); padding: 0.9rem; animation: ss-rise 0.6s var(--ease) 0.08s both; }
 [data-testid="stTextArea"] label { display: none; }
@@ -307,9 +318,10 @@ INPUT, RUNNING, RESULT = "input", "running", "result"
 UNEXPECTED_ERROR_MESSAGE = "Ocorreu um erro no modelo local durante a análise. Tente de novo."
 INPUT_SCREEN_ELEMENTS = 9     # ≥ elementos do ecrã de entrada (título, erros, formulário, exemplos, nota)
 
-MODE_ANALYSE, MODE_ARENA = "Analisar SMS", "Arena"
+MODE_ANALYSE, MODE_ARENA, MODE_BAIT = "Analisar SMS", "Arena", "Albertina"
 MODE_KEY = "mode"
 GPU_GROUP_ANALYSIS, GPU_GROUP_ARENA = "analysis", "arena"
+GPU_GROUP_SCAMMER, GPU_GROUP_VICTIM = "scammer", "victim"   # não cabem juntos: cada um na sua vez
 
 
 @dataclass
@@ -318,7 +330,8 @@ class Runtime:
 
     analyser: SmsAnalyser
     arena: ArenaModels
-    gpu: GpuModelSwitcher   # a GPU leva o modelo da análise ou os dois da arena, nunca os três
+    bait: BaitConversation
+    gpu: GpuModelSwitcher   # só um grupo de modelos na GPU de cada vez
     lock: threading.Lock    # impede duas gerações ao mesmo tempo: o llama-cpp não as aguenta no mesmo modelo
 
     def prepare_analysis(self) -> None:
@@ -333,8 +346,12 @@ def load_runtime() -> Runtime:
     """O modelo da análise já fica na GPU (a 1.ª análise não espera por ele); os da arena só quando forem usados."""
     analyser = SmsAnalyser.from_disk()
     arena = build_arena(analyser.searcher)
-    gpu = GpuModelSwitcher({GPU_GROUP_ANALYSIS: [analyser.generator], GPU_GROUP_ARENA: arena.generators})
-    return Runtime(analyser, arena, gpu, threading.Lock())
+    scammer_generator, victim_generator = build_scammer_generator(), build_victim_generator()
+    gpu = GpuModelSwitcher({GPU_GROUP_ANALYSIS: [analyser.generator], GPU_GROUP_ARENA: arena.generators,
+                            GPU_GROUP_SCAMMER: [scammer_generator], GPU_GROUP_VICTIM: [victim_generator]})
+    bait = BaitConversation(TakingTurnsGenerator(scammer_generator, lambda: gpu.activate(GPU_GROUP_SCAMMER)),
+                            TakingTurnsGenerator(victim_generator, lambda: gpu.activate(GPU_GROUP_VICTIM)))
+    return Runtime(analyser, arena, bait, gpu, threading.Lock())
 
 
 def go(screen: str, sms_text: str | None = None) -> None:
@@ -403,7 +420,16 @@ def running_screen(runtime: Runtime) -> None:
 def result_screen() -> None:
     st.button("← Analisar outra mensagem", on_click=go, args=(INPUT,), key="voltar")
     st.html(f'<div class="ss-quote"><b>Mensagem analisada</b>{text(st.session_state["sms_text"])}</div>')
-    st.html(report_html(st.session_state["analysis"], st.session_state["elapsed"]))
+    analysis: Analysis = st.session_state["analysis"]
+    st.html(report_html(analysis, st.session_state["elapsed"]))
+    if analysis.verdict == "fraudulent":
+        st.button("Passar à Dona Albertina", key="para_albertina", on_click=hand_over_to_albertina, width="stretch",
+                  help="Uma simulação: ela responde a um burlão que continua esta mensagem. Nada é enviado.")
+
+
+def hand_over_to_albertina() -> None:
+    start_from_sms(st.session_state["sms_text"])
+    st.session_state[MODE_KEY] = MODE_BAIT
 
 
 def leave_running_screens() -> None:
@@ -411,13 +437,15 @@ def leave_running_screens() -> None:
     if st.session_state.get("screen") == RUNNING:
         go(INPUT)
     leave_running_duel()
+    leave_running_conversation()
 
 
 def header() -> None:
-    brand_column, navigation_column = st.columns([1, 1], vertical_alignment="center")
+    st.session_state.setdefault(MODE_KEY, MODE_ANALYSE)
+    brand_column, navigation_column = st.columns([2, 3], vertical_alignment="center")
     brand_column.html(brand_html())
     with navigation_column:
-        st.segmented_control("Modo", [MODE_ANALYSE, MODE_ARENA], key=MODE_KEY, default=MODE_ANALYSE, required=True,
+        st.segmented_control("Modo", [MODE_ANALYSE, MODE_ARENA, MODE_BAIT], key=MODE_KEY, required=True,
                              label_visibility="collapsed", on_change=leave_running_screens, width="stretch")
 
 
@@ -426,7 +454,9 @@ def analysis_view(runtime: Runtime) -> None:
     if screen == RUNNING:
         running_screen(runtime)
     elif screen == RESULT and "analysis" in st.session_state:
-        result_screen()
+        # Num só contentor: ao passar para a Albertina, o primeiro elemento da conversa apaga o relatório inteiro.
+        with st.container():
+            result_screen()
     else:
         input_screen()
 
@@ -446,8 +476,11 @@ def main() -> None:
 
     # Os ecrãs ocupam o mesmo contentor, por isso cada um substitui o anterior.
     with st.container():
-        if st.session_state.get(MODE_KEY, MODE_ANALYSE) == MODE_ARENA:
+        mode = st.session_state.get(MODE_KEY, MODE_ANALYSE)
+        if mode == MODE_ARENA:
             arena_view(runtime.arena, runtime.prepare_arena, runtime.lock)
+        elif mode == MODE_BAIT:
+            bait_view(runtime.bait, runtime.lock)
         else:
             analysis_view(runtime)
 
