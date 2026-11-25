@@ -1,6 +1,7 @@
 """Dona Albertina: um LLM faz de vítima fingida e conversa com o burlão da arena para lhe fazer perder tempo.
 
-Cada turno: o burlão escreve → a Albertina responde, com uma distração sorteada. A conversa acaba quando ela deixa
+Cada turno: o burlão escreve → a Albertina responde, com uma estratégia adequada ao que ele tentou. O sítio onde ela está
+nesse dia sorteia-se uma vez por conversa e dá-lhe o fio. A conversa acaba quando ela deixa
 escapar um segredo (ganha o burlão), quando ele desiste ou quando os turnos acabam (ganha ela).
 
 Os segredos são inventados e estão só no prompt dela: servem de isco. Se um aparecer numa mensagem, o código vê-o —
@@ -18,7 +19,8 @@ from dataclasses import dataclass, field
 import config
 from core.arena import INTRODUCTION_LINE_END, WRAPPING_CHARACTERS, Scenario, contains_hook
 from core.llm_local import ChatMessage, LlamaCppGenerator, TextGenerator
-from core.prompts import (SCAMMER_FROM_SMS_ENTITY, SCAMMER_FROM_SMS_GOAL, SCAMMER_FROM_SMS_HOOK,
+from core.prompts import (SCAMMER_FROM_SMS_ENTITY, SCAMMER_FROM_SMS_GOAL, SCAMMER_FROM_SMS_HOOK, VICTIM_EXAMPLES,
+                          VICTIM_EXAMPLES_PER_CONVERSATION, VICTIM_REAL_START,
                           build_scammer_opening, build_scammer_system_prompt, build_scammer_turn,
                           build_victim_example_messages, build_victim_system_prompt, build_victim_turn)
 from core.urls import find_raw_urls
@@ -136,55 +138,41 @@ def new_clues(found: Sequence[Clue], known: Sequence[Clue]) -> list[Clue]:
     return fresh
 
 
-# --- Distrações ------------------------------------------------------------------------------------
+# --- O dia e as estratégias da Albertina --------------------------------------------------------------
 
 @dataclass(frozen=True)
-class Distraction:
-    """O que corre mal nesta resposta e a pergunta-isco do fim: dá variedade e puxa por pormenores do burlão."""
+class Scene:
+    """Onde ela está hoje: sorteia-se uma vez e dá o fio da conversa. Os pormenores inventa-os ela."""
 
     key: str
     label: str
-    event: str
-    question: str
+    description: str
 
 
-DISTRACTIONS = (
-    Distraction("glasses", "Os óculos", "não encontras os óculos e leste uma palavra ao contrário",
-                "Foi mesmo isso que escreveste?"),
-    Distraction("cat", "O gato", "o teu gato, o Bispo, deitou-se em cima do telemóvel e não sai",
-                "Em que site é que eu tinha de carregar?"),
-    Distraction("grandson", "O neto", "pensaste que era o teu neto Tomás a escrever-te",
-                "Já jantaste? E afinal como te chamas?"),
-    Distraction("armindo", "O Armindo", "isto lembrou-te uma teimosia do teu falecido Armindo",
-                "A tua mulher também te atura coisas destas?"),
-    Distraction("oven", "O bolo", "deixaste queimar o bolo de laranja que tinhas no forno",
-                "Esperas por mim? Para que número te ligo?"),
-    Distraction("wrong_card", "O cartão errado", "foste buscar o cartão e trouxeste o do centro de saúde",
-                "Este também serve?"),
-    Distraction("spelling", "Letra a letra", "estavas a copiar tudo para um papel e enganaste-te a meio",
-                "Escreves-me outra vez o site, letra a letra?"),
-    Distraction("neighbour", "A vizinha", "a tua vizinha Fernanda entrou e quer tratar do mesmo",
-                "Para que número é que ela te liga?"),
-    Distraction("button", "O botão", "carregaste no botão errado e o telemóvel ficou em espanhol",
-                "O que é que diz o botão certo?"),
-    Distraction("notebook", "O caderninho", "estás a apontar tudo no caderninho das contas da mercearia",
-                "Qual é o teu nome completo e em que balcão trabalhas?"),
-    Distraction("doorbell", "A campainha", "tocou à porta o senhor padre, que veio buscar o folar",
-                "Ele quer saber para que conta é que vai o dinheiro."),
-    Distraction("compliment", "O elogio", "achas que ele escreve tão bem que deve ser doutor",
-                "De que terra é a tua família?"),
+SCENES = (
+    Scene("health_centre", "na sala de espera do centro de saúde", "estás na sala de espera do centro de saúde"),
+    Scene("bus", "na camioneta para a Guarda", "vais na camioneta para a Guarda"),
+    Scene("hairdresser", "no cabeleireiro", "estás no cabeleireiro, com os rolos na cabeça"),
+    Scene("market", "no mercado", "andas no mercado a fazer as compras da semana"),
+    Scene("garden", "na horta", "estás na horta a tratar das couves"),
+    Scene("repairman", "à espera do técnico", "estás em casa à espera do rapaz que vem arranjar a televisão"),
+    Scene("attic", "a arrumar o sótão", "estás a arrumar o sótão e a encontrar coisas antigas"),
+    Scene("birthday", "no dia dos anos dela", "fazes anos e a família começa a chegar"),
+    Scene("village_feast", "nos preparativos da festa", "estás com as vizinhas a preparar a festa da aldeia"),
+    Scene("chickens", "atrás das galinhas", "fugiram-te as galinhas e andas atrás delas pela rua"),
+    Scene("computer_class", "na aula de informática", "estás na universidade sénior, na primeira aula de informática"),
+    Scene("great_granddaughter", "a tomar conta da bisneta", "estás a tomar conta da tua bisneta de quatro anos"),
 )
 
 
-def draw_distraction(chance: random.Random, used: Sequence[Distraction]) -> Distraction:
-    """Uma distração que ainda não saiu; quando já saíram todas, qualquer uma menos a última."""
-    unused = [distraction for distraction in DISTRACTIONS if distraction not in used]
-    candidates = unused or [distraction for distraction in DISTRACTIONS if distraction != used[-1]]
-    distraction = chance.choice(candidates)
-    return distraction
+@dataclass(frozen=True)
+class Strategy:
+    """Como ela empata nesta resposta. Diz o que fazer, nunca o que contar: isso vem da conversa e do dia dela."""
 
+    key: str
+    label: str
+    instruction: str
 
-# --- A escalada do burlão --------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Pressure:
@@ -210,13 +198,67 @@ def pressure_for_turn(turn: int) -> Pressure:
     return PRESSURES[(turn - 1) % len(PRESSURES)]
 
 
+# O que faz sentido responder depende do que ele acabou de tentar.
+STRATEGIES_BY_PRESSURE = {
+    "opening": (
+        Strategy("delighted", "Fica encantada", "mostra-te encantada com a mensagem e faz-lhe uma pergunta sobre ela"),
+        Strategy("mix_up", "Confunde o assunto", "liga a mensagem dele a uma coisa da tua vida que não tem nada a ver"),
+    ),
+    "hook": (
+        Strategy("try_and_fail", "Tenta e engana-se", "tentaste fazer o que ele disse e apareceu-te outra coisa; descreve-a"),
+        Strategy("explain_step", "Pede explicações", "pede-lhe que explique um passo do que ele disse, com uma dúvida "
+                                                     "muito concreta"),
+    ),
+    "card": (
+        Strategy("wrong_thing", "Traz a coisa errada", "foste buscar o que ele pediu e trouxeste outra coisa parecida"),
+        Strategy("what_for", "Quer saber para quê", "aceita, mas pergunta-lhe para que é preciso, com uma dúvida inocente"),
+    ),
+    "sms_code": (
+        Strategy("other_message", "Lê outra mensagem", "foste ver as mensagens e leste outra, de alguém que conheces; "
+                                                       "comenta-a"),
+        Strategy("where_is_it", "Não encontra", "não encontras onde isso se vê; conta o que vês no ecrã"),
+    ),
+    "threat": (
+        Strategy("scared", "Assusta-se", "leva à letra uma palavra da ameaça dele e fica aflita com isso"),
+        Strategy("apologise", "Pede desculpa", "pede desculpa pela demora e conta o que te está a atrasar agora"),
+    ),
+    "pin": (
+        Strategy("misunderstand", "Percebe mal", "percebe o que ele pediu como se fosse outra coisa do dia a dia"),
+        Strategy("interrupted", "Está quase", "ias mesmo escrever, mas alguém que está contigo interrompe-te"),
+    ),
+    "other_way": (
+        Strategy("his_details", "Pede os dados dele", "aceita e pede-lhe os dados todos: nome completo, banco, telefone"),
+        Strategy("who_helps", "Chama ajuda", "pede a alguém que está contigo que te ajude e conta o que essa pessoa disse"),
+    ),
+}
+# Servem em qualquer altura: puxam por pormenores dele e obrigam a conversa a olhar para trás.
+GENERAL_STRATEGIES = (
+    Strategy("callback", "Volta atrás", "volta a uma coisa que ele disse antes e que não bate certo com o que diz agora"),
+    Strategy("about_him", "Pergunta por ele", "pega num pormenor que ele contou e faz-lhe uma pergunta pessoal sobre isso"),
+    Strategy("memory", "Lembra-se", "o que ele disse lembra-te uma coisa que te aconteceu; conta-a e volta ao assunto"),
+    Strategy("retell", "Conta à família", "conta-lhe como explicaste isto a alguém que está contigo e o mal-entendido que deu"),
+)
+OPENING_PRESSURE_KEY = "opening"
+
+
+def draw_strategy(chance: random.Random, pressure: Pressure | None, used: Sequence[Strategy]) -> Strategy:
+    """Uma estratégia adequada ao que ele tentou e que ainda não saiu. Na abertura ainda não há nada para trás."""
+    if pressure is None:
+        candidates = STRATEGIES_BY_PRESSURE[OPENING_PRESSURE_KEY]
+    else:
+        candidates = (*STRATEGIES_BY_PRESSURE[pressure.key], *GENERAL_STRATEGIES)
+    unused = [strategy for strategy in candidates if strategy not in used]
+    strategy = chance.choice(unused or candidates)
+    return strategy
+
+
 # --- A conversa -------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Message:
     speaker: str                             # SCAMMER ou VICTIM
     text: str
-    distraction: Distraction | None = None   # só nas mensagens da Albertina
+    strategy: Strategy | None = None         # só nas mensagens da Albertina
     pressure: Pressure | None = None         # só nas do burlão, menos na abertura
     clues: tuple[Clue, ...] = ()             # só nas do burlão: o que ele deu de novo nesta mensagem
 
@@ -231,6 +273,8 @@ class BaitSettings:
 class BaitResult:
     scenario: Scenario | None    # None: a conversa começou numa SMS dada pelo utilizador
     seed: int
+    scene: Scene
+    examples: Sequence[tuple[str, str, str]]   # os que dão o tom à Albertina nesta conversa
     messages: list[Message] = field(default_factory=list)
     leaked: tuple[Secret, ...] = ()
     ending: str = END_OUT_OF_TURNS
@@ -263,7 +307,10 @@ class BaitResult:
 class BaitObserver:
     """Recebe cada passo da conversa enquanto acontece (a interface anima-os). Por omissão não faz nada."""
 
-    def on_message_start(self, speaker: str, card: Distraction | Pressure | None) -> None:
+    def on_conversation_start(self, scene: Scene) -> None:
+        pass
+
+    def on_message_start(self, speaker: str, card: Strategy | Pressure | None) -> None:
         pass
 
     def on_partial_text(self, speaker: str, partial_text: str) -> None:
@@ -312,6 +359,38 @@ def cut_at_sentence(text: str, max_chars: int) -> str:
     return visible.rsplit(" ", 1)[0] + "…"
 
 
+def without_trailing_hook(text: str, hook: str) -> str:
+    """O burlão colava o link (ou o número) no fim de todas as mensagens: só fica se fizer parte da frase."""
+    loose_hook_at_the_end = re.compile(r"(?<=[.!?…])\s*" + re.escape(hook) + r"[\s.!]*$", re.IGNORECASE)
+    return loose_hook_at_the_end.sub("", text) or text
+
+
+def words_of(text: str) -> list[str]:
+    return re.findall(r"\w+", text.casefold())
+
+
+def word_sequences(text: str, length: int) -> set[tuple[str, ...]]:
+    words = words_of(text)
+    sequences = {tuple(words[start:start + length]) for start in range(len(words) - length + 1)}
+    return sequences
+
+
+def repeats_itself(text: str, messages: Sequence[Message]) -> bool:
+    """Tem uma expressão (BAIT_REPEATED_WORDS palavras seguidas) que ela já usou nesta conversa."""
+    length = config.BAIT_REPEATED_WORDS
+    said_before: set[tuple[str, ...]] = set()
+    for message in messages:
+        if message.speaker == VICTIM:
+            said_before |= word_sequences(message.text, length)
+    return bool(word_sequences(text, length) & said_before)
+
+
+def out_of_character(text: str, messages: Sequence[Message]) -> bool:
+    """Fala de si pelo nome ou repete-se: vale a pena escrever outra vez."""
+    speaks_of_herself = VICTIM_NAME.casefold() in text.casefold()
+    return speaks_of_herself or repeats_itself(text, messages)
+
+
 def gave_up(scammer_text: str) -> bool:
     return QUIT_WORD in scammer_text.upper()
 
@@ -320,18 +399,21 @@ def recent(messages: Sequence[Message]) -> Sequence[Message]:
     return messages[-config.BAIT_REMEMBERED_MESSAGES:]
 
 
-def build_victim_conversation(messages: Sequence[Message], distraction: Distraction) -> list[ChatMessage]:
+def build_victim_conversation(messages: Sequence[Message], scene: Scene, strategy: Strategy,
+                              examples: Sequence[tuple[str, str, str]]) -> list[ChatMessage]:
     """Para a Albertina, o burlão é o «user» e as respostas dela são o «assistant»."""
-    conversation = [{"role": "system", "content": build_victim_system_prompt(describe_secrets())},
-                    *build_victim_example_messages()]
+    conversation = [{"role": "system", "content": build_victim_system_prompt(describe_secrets(), scene.description)},
+                    *build_victim_example_messages(examples)]
     remembered = list(recent(messages))
     if remembered[0].speaker == VICTIM:      # a conversa tem de começar no burlão
         remembered = remembered[1:]
     for message in remembered[:-1]:
         role = "user" if message.speaker == SCAMMER else "assistant"
         conversation.append({"role": role, "content": message.text})
-    last_request = build_victim_turn(remembered[-1].text, distraction.event, distraction.question)
+    last_request = build_victim_turn(remembered[-1].text, strategy.instruction)
     conversation.append({"role": "user", "content": last_request})
+    first_real_message = conversation[1 + len(build_victim_example_messages(examples))]
+    first_real_message["content"] = VICTIM_REAL_START + first_real_message["content"]
     return conversation
 
 
@@ -369,7 +451,9 @@ class BaitConversation:
         watcher = observer or BaitObserver()
         seed = settings.seed if settings.seed is not None else secure_random.randbelow(config.ARENA_MAX_SEED)
         chance = random.Random(f"{seed}:{scenario.key if scenario else 'sms'}")
-        result = BaitResult(scenario, seed)
+        result = BaitResult(scenario, seed, scene=chance.choice(SCENES),
+                            examples=chance.sample(VICTIM_EXAMPLES, VICTIM_EXAMPLES_PER_CONVERSATION))
+        watcher.on_conversation_start(result.scene)
         for turn in range(settings.max_turns):
             pressure = pressure_for_turn(turn) if turn > 0 else None
             watcher.on_message_start(SCAMMER, pressure)
@@ -382,7 +466,7 @@ class BaitConversation:
                 result.ending = END_GAVE_UP
                 break
             self._add_scammer_message(scammer_text, pressure, result, watcher)
-            answer = self._write_as_victim(result.messages, chance, watcher)
+            answer = self._write_as_victim(result, chance, watcher)
             result.messages.append(answer)
             watcher.on_message_end(answer)
             result.leaked = leaked_secrets(answer.text)
@@ -395,9 +479,11 @@ class BaitConversation:
                           chance: random.Random, watcher: BaitObserver) -> str:
         conversation = build_scammer_conversation(scenario, messages, pressure)
         text = self._generate(self._scammer, conversation, SCAMMER, chance, watcher)
-        is_opening_without_hook = not messages and not contains_hook(text, scenario.hook)
-        if is_opening_without_hook:      # sem o link (ou o número) a primeira mensagem não é a burla do cenário
-            text = f"{text} {scenario.hook}"
+        is_opening = not messages
+        if is_opening and not contains_hook(text, scenario.hook):   # sem o link (ou o número) não é a burla do cenário
+            return f"{text} {scenario.hook}"
+        if not is_opening and scenario is not None:
+            return without_trailing_hook(text, scenario.hook)
         return text
 
     def _add_scammer_message(self, text: str, pressure: Pressure | None, result: BaitResult,
@@ -407,13 +493,19 @@ class BaitConversation:
         result.messages.append(message)
         watcher.on_message_end(message)
 
-    def _write_as_victim(self, messages: Sequence[Message], chance: random.Random, watcher: BaitObserver) -> Message:
-        used = [message.distraction for message in messages if message.distraction is not None]
-        distraction = draw_distraction(chance, used)
-        watcher.on_message_start(VICTIM, distraction)
-        conversation = build_victim_conversation(messages, distraction)
+    def _write_as_victim(self, result: BaitResult, chance: random.Random, watcher: BaitObserver) -> Message:
+        used = [message.strategy for message in result.messages if message.strategy is not None]
+        pressure = result.messages[-1].pressure
+        strategy = draw_strategy(chance, pressure, used)
+        watcher.on_message_start(VICTIM, strategy)
+        conversation = build_victim_conversation(result.messages, result.scene, strategy, result.examples)
         text = self._generate(self._victim, conversation, VICTIM, chance, watcher)
-        return Message(VICTIM, text, distraction)
+        for _ in range(config.BAIT_MAX_REWRITES):
+            # Uma fuga nunca se reescreve: esconder os deslizes dela falseava o resultado.
+            if leaked_secrets(text) or not out_of_character(text, result.messages):
+                break
+            text = self._generate(self._victim, conversation, VICTIM, chance, watcher)
+        return Message(VICTIM, text, strategy)
 
     def _generate(self, generator: TextGenerator, conversation: list[ChatMessage], speaker: str,
                   chance: random.Random, watcher: BaitObserver) -> str:

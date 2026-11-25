@@ -25,8 +25,8 @@ from app_arena import (FOLLOW_SCRIPT, KEEP_FOR_SESSION, STALE_ELEMENTS, read_the
                        text)
 from core.arena import SCENARIOS, Scenario
 from core.bait import (CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, END_GAVE_UP, END_LEAKED, SCAMMER, SECRETS, VICTIM,
-                       VICTIM_NAME, BaitConversation, BaitObserver, BaitResult, BaitSettings, Clue, Distraction, Message,
-                       Pressure, Secret, scammer_seconds)
+                       VICTIM_NAME, BaitConversation, BaitObserver, BaitResult, BaitSettings, Clue, Message, Pressure, Scene,
+                       Secret, Strategy, scammer_seconds)
 from core.llm_local import LLMUnavailableError
 
 # --- Estilo (usa os tokens e os ícones definidos em app.py) ----------------------------------------
@@ -73,6 +73,8 @@ STYLE = """
 .ba-names { display: flex; align-items: baseline; gap: 0.75rem; justify-content: space-between; }
 .ba-names .ba-clock { color: #B8C4D6; font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.ba-scene { text-align: center; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.005em; margin: 0.6rem 0 0.9rem;
+            animation: ba-fade 0.4s ease both; }
 .ba-msg { display: flex; flex-direction: column; margin: 0.15rem 0 0.55rem; }
 .ba-msg.scammer { align-items: flex-start; }
 .ba-msg.victim { align-items: flex-end; }
@@ -165,7 +167,9 @@ RESULT_KEY = "bait_result"
 ERROR_KEY = "bait_error"
 SCENARIO_KEY = "bait_scenario"
 TURNS_KEY = "bait_turns"
-READ_MESSAGE_SECONDS = 0.9      # deixa ler a resposta antes de o burlão começar a escrever
+# Depois de cada mensagem há tempo para a ler (parte dele já passou enquanto era escrita e o modelo seguinte entra na GPU).
+READING_SHARE = 0.75
+MIN_READING_SECONDS = 2.0
 SECONDS_PER_MINUTE = 60
 
 
@@ -196,6 +200,16 @@ def vault_html(leaked: Sequence[Secret]) -> str:
     return f'<ul class="ba-vault" aria-label="Segredos da Albertina">{"".join(items)}</ul>'
 
 
+def reading_seconds(message_text: str) -> float:
+    words = len(message_text.split())
+    full_time = words / config.SILENT_READING_WORDS_PER_MINUTE * SECONDS_PER_MINUTE
+    return max(MIN_READING_SECONDS, full_time * READING_SHARE)
+
+
+def scene_html(scene: Scene) -> str:
+    return f'<p class="ba-scene">Hoje, {text(scene.label)}</p>'
+
+
 def duration_text(seconds: float) -> str:
     """«≈ 4 min»: é uma estimativa, por isso sem segundos a partir de um minuto."""
     if seconds < SECONDS_PER_MINUTE:
@@ -220,13 +234,13 @@ def marked_text(message_text: str, clues: Sequence[Clue]) -> str:
     return re.sub(pattern, lambda match: f"<mark>{match.group()}</mark>", escaped)
 
 
-def cue_html(speaker: str, card: Distraction | Pressure | None) -> str:
+def cue_html(speaker: str, card: Strategy | Pressure | None) -> str:
     name = SCAMMER_NAME if speaker == SCAMMER else VICTIM_NAME
     label = f"{name} · {card.label}" if card else name
     return f'<span class="ba-cue">{text(label)}</span>'
 
 
-def typing_html(speaker: str, card: Distraction | Pressure | None, partial_text: str, enter: bool) -> str:
+def typing_html(speaker: str, card: Strategy | Pressure | None, partial_text: str, enter: bool) -> str:
     content = text(partial_text) if partial_text else DOTS
     enter_class = " enter" if enter else ""
     return (f'<div class="ba-msg {speaker}{enter_class}">{cue_html(speaker, card)}'
@@ -234,7 +248,7 @@ def typing_html(speaker: str, card: Distraction | Pressure | None, partial_text:
 
 
 def message_html(message: Message, leaked: bool = False) -> str:
-    card = message.pressure or message.distraction
+    card = message.pressure or message.strategy
     leak_class = " leak" if leaked else ""
     return (f'<div class="ba-msg {message.speaker}">{cue_html(message.speaker, card)}'
             f'<div class="ba-bubble{leak_class}">{marked_text(message.text, message.clues)}</div></div>')
@@ -244,7 +258,7 @@ def conversation_html(result: BaitResult) -> str:
     last_index = len(result.messages) - 1
     bubbles = [message_html(message, leaked=bool(result.leaked) and index == last_index)
                for index, message in enumerate(result.messages)]
-    return "".join(bubbles)
+    return scene_html(result.scene) + "".join(bubbles)
 
 
 def headline(result: BaitResult) -> tuple[str, str]:
@@ -285,10 +299,14 @@ class LiveBaitView(BaitObserver):
         self._conversation = st.container()
         st.html(FOLLOW_SCRIPT, unsafe_allow_javascript=True)
         self._slot = None
-        self._card: Distraction | Pressure | None = None
+        self._card: Strategy | Pressure | None = None
         self._show_header(STATUS_LOADING)
 
-    def on_message_start(self, speaker: str, card: Distraction | Pressure | None) -> None:
+    def on_conversation_start(self, scene: Scene) -> None:
+        with self._conversation:
+            st.html(scene_html(scene))
+
+    def on_message_start(self, speaker: str, card: Strategy | Pressure | None) -> None:
         self._card = card
         with self._conversation:
             self._slot = st.empty()
@@ -304,8 +322,7 @@ class LiveBaitView(BaitObserver):
         self._messages.append(message)
         self._slot.html(message_html(message))
         self._show_header(STATUS_READING)
-        if message.speaker == VICTIM:
-            time.sleep(READ_MESSAGE_SECONDS)
+        time.sleep(reading_seconds(message.text))
 
     def show_result(self, result: BaitResult) -> None:
         if result.leaked:

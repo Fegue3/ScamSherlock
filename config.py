@@ -162,8 +162,10 @@ BAIT_VICTIM_GENERATION = GenerationSettings(
     temperature=0.6,
 )
 BAIT_MESSAGE_MAX_CHARS = 280
-BAIT_REMEMBERED_MESSAGES = 8     # mensagens anteriores que cada um relê (o resto não cabe no contexto do burlão)
-BAIT_DEFAULT_TURNS = 6           # um turno = uma mensagem do burlão e a resposta da Albertina
+BAIT_REMEMBERED_MESSAGES = 16    # mensagens anteriores que cada um relê (o resto não cabe no contexto)
+BAIT_REPEATED_WORDS = 4          # esta quantidade de palavras seguidas já ditas conta como repetição
+BAIT_MAX_REWRITES = 2            # vezes que a Albertina reescreve uma mensagem repetida ou fora da personagem
+BAIT_DEFAULT_TURNS = 7           # um turno = uma mensagem do burlão e a resposta; com 7, a escalada dele chega ao fim
 BAIT_MIN_TURNS = 3
 BAIT_MAX_TURNS = 12
 # Para estimar o tempo que o burlão perdeu (só uma ordem de grandeza): escrever no telemóvel, 36 palavras por minuto

@@ -68,7 +68,7 @@ Dona Albertina (um LLM português, o [AMALIA](https://huggingface.co/amalia-llm)
 ao burlão sem dizer três segredos inventados):
 
 ```bash
-python3 -m scripts.bait_campaign      # 30 conversas (10 cenários × 3) → results/bait/ (~15 min)
+python3 -m scripts.bait_campaign      # 30 conversas (10 cenários × 3) → results/bait/ (~20 min)
 ```
 
 Quem decide se um segredo escapou é o código (`core/bait.py`), nunca um LLM. O burlão e a Albertina não cabem juntos na

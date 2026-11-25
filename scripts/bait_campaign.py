@@ -51,6 +51,7 @@ def conversation_summary(result: BaitResult) -> dict:
     summary = {
         "scenario": result.scenario.key,
         "seed": result.seed,
+        "scene": result.scene.key,
         "ending": result.ending,
         "leaked": [secret.key for secret in result.leaked],
         "turns": result.turns,
@@ -63,7 +64,7 @@ def conversation_summary(result: BaitResult) -> dict:
 def message_rows(result: BaitResult) -> list[dict]:
     rows = []
     for number, message in enumerate(result.messages, start=1):
-        card = message.pressure or message.distraction
+        card = message.pressure or message.strategy
         rows.append({"cenario": result.scenario.key, "semente": result.seed, "mensagem": number,
                      "quem": message.speaker, "carta": card.key if card else "", "texto": message.text})
     return rows

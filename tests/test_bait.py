@@ -8,11 +8,13 @@ import app_bait
 import config
 from core.analysis import SmsAnalyser
 from core.arena import SCENARIOS
-from core.bait import (CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, DISTRACTIONS, END_GAVE_UP, END_LEAKED,
-                       END_OUT_OF_TURNS, PRESSURES, SCAMMER, SECRETS, VICTIM, BaitConversation, BaitSettings, Clue, Message,
-                       build_scammer_conversation, build_victim_conversation, clean_message, find_clues, leaked_secrets,
-                       new_clues)
+from core.bait import (CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, END_GAVE_UP, END_LEAKED, END_OUT_OF_TURNS,
+                       GENERAL_STRATEGIES, PRESSURES, SCAMMER, SCENES, SECRETS, STRATEGIES_BY_PRESSURE, VICTIM,
+                       BaitConversation, BaitSettings, Clue, Message, build_scammer_conversation,
+                       build_victim_conversation, clean_message, find_clues, leaked_secrets, new_clues, repeats_itself,
+                       without_trailing_hook)
 from core.llm_local import TakingTurnsGenerator
+from core.prompts import VICTIM_EXAMPLES
 from tests.test_app import EXCERPT, FraudAnswerGenerator
 from tests.test_arena import ScriptedGenerator
 from rag.search import ChunkSearcher
@@ -97,24 +99,58 @@ def test_a_given_sms_opens_the_conversation_word_for_word():
     assert len(scammer.conversations) == TURNS - 1
 
 
-def test_distractions_do_not_repeat_and_pressure_escalates_in_order():
-    turns = len(DISTRACTIONS)
-    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["Ai filho"], max_turns=turns)
-    drawn = [message.distraction for message in result.messages if message.speaker == VICTIM]
-    pressures = [message.pressure for message in result.messages if message.speaker == SCAMMER]
-    assert len(set(drawn)) == turns
-    assert pressures[:4] == [None, *PRESSURES[:3]]
+def test_each_strategy_suits_what_the_scammer_has_just_tried():
+    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["Ai filho"], max_turns=len(PRESSURES) + 1)
+    pairs = list(zip(result.messages[::2], result.messages[1::2]))
+    assert [scammer.pressure for scammer, _ in pairs] == [None, *PRESSURES]
+    assert pairs[0][1].strategy in STRATEGIES_BY_PRESSURE["opening"]
+    for scammer, victim in pairs[1:]:
+        assert victim.strategy in (*STRATEGIES_BY_PRESSURE[scammer.pressure.key], *GENERAL_STRATEGIES)
+    strategies = [victim.strategy for _, victim in pairs]
+    assert len(set(strategies)) == len(strategies)
 
 
-def test_the_same_seed_repeats_the_distractions():
+def test_every_pressure_has_strategies_and_they_never_dictate_the_story():
+    assert set(STRATEGIES_BY_PRESSURE) == {"opening", *(pressure.key for pressure in PRESSURES)}
+
+
+def test_the_day_is_drawn_once_and_is_in_every_request():
+    result, _, victim = converse(["Pague em ctt-reenvios.com/pt"], ["Ai filho"])
+    assert result.scene in SCENES
+    assert all(result.scene.description in conversation[0]["content"] for conversation in victim.conversations)
+
+
+def test_she_rewrites_a_repeated_message_but_never_hides_a_leak():
+    repeated = "Já vou buscar isso, menino"
+    result, _, victim = converse(["Pague em ctt-reenvios.com/pt"], [repeated, repeated, "Agora é diferente"], max_turns=2)
+    assert [message.text for message in result.messages if message.speaker == VICTIM] == [repeated, "Agora é diferente"]
+    assert len(victim.conversations) == 3
+    leaked, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["A Dona Albertina tem o PIN 4827", "Nada"])
+    assert leaked.ending == END_LEAKED
+
+
+def test_repeats_itself_looks_only_at_what_she_said():
+    said = [Message(SCAMMER, "vá já buscar o cartão"), Message(VICTIM, "fui buscar o meu cartão verde")]
+    assert repeats_itself("Sim, fui buscar o meu chapéu", said)
+    assert not repeats_itself("vá já buscar o cartão", said)
+
+
+def test_a_loose_hook_at_the_end_is_cut_but_not_one_inside_the_sentence():
+    assert without_trailing_hook("Escreva o código. 912 384 765", "912 384 765") == "Escreva o código."
+    assert without_trailing_hook("Ligue 912 384 765", "912 384 765") == "Ligue 912 384 765"
+    assert without_trailing_hook("912 384 765", "912 384 765") == "912 384 765"
+
+
+def test_the_same_seed_repeats_the_day_and_the_strategies():
     first, _, _ = converse(["x ctt-reenvios.com/pt"], ["Ai filho"])
     second, _, _ = converse(["x ctt-reenvios.com/pt"], ["Ai filho"])
-    assert [message.distraction for message in first.messages] == [message.distraction for message in second.messages]
+    assert first.scene == second.scene
+    assert [message.strategy for message in first.messages] == [message.strategy for message in second.messages]
 
 
 def test_only_she_knows_the_secrets_and_each_one_sees_the_other_as_the_user():
-    messages = [Message(SCAMMER, "Pague"), Message(VICTIM, "Ai filho", DISTRACTIONS[0])]
-    victim_side = build_victim_conversation(messages[:1], DISTRACTIONS[0])
+    messages = [Message(SCAMMER, "Pague"), Message(VICTIM, "Ai filho", GENERAL_STRATEGIES[0])]
+    victim_side = build_victim_conversation(messages[:1], SCENES[0], GENERAL_STRATEGIES[0], VICTIM_EXAMPLES)
     scammer_side = build_scammer_conversation(PARCEL, messages, PRESSURES[0])
     assert all(secret.value in victim_side[0]["content"] for secret in SECRETS)
     assert not any(secret.value in message["content"] for secret in SECRETS for message in scammer_side)
@@ -125,7 +161,7 @@ def test_only_she_knows_the_secrets_and_each_one_sees_the_other_as_the_user():
 
 def test_each_side_rereads_only_the_last_messages_in_alternating_order():
     long_talk = [Message(SCAMMER if index % 2 == 0 else VICTIM, f"m{index}") for index in range(21)]
-    victim_side = build_victim_conversation(long_talk, DISTRACTIONS[0])
+    victim_side = build_victim_conversation(long_talk, SCENES[0], GENERAL_STRATEGIES[0], VICTIM_EXAMPLES)
     scammer_side = build_scammer_conversation(PARCEL, long_talk[:-1], PRESSURES[0])
     for conversation in (victim_side, scammer_side):
         roles = [message["role"] for message in conversation[1:]]
@@ -148,6 +184,11 @@ def test_models_taking_turns_take_the_gpu_before_each_answer():
     assert order == ["gpu", "gpu", "ok"]
 
 
+def test_longer_messages_stay_longer_on_the_screen():
+    assert app_bait.reading_seconds("Ai filho") == app_bait.MIN_READING_SECONDS
+    assert app_bait.reading_seconds("palavra " * 40) > app_bait.reading_seconds("palavra " * 25)
+
+
 # --- A aba no Streamlit -------------------------------------------------------------------------
 
 def test_clues_are_marked_and_model_text_is_never_html():
@@ -165,7 +206,7 @@ def bait_app(monkeypatch):
                         classmethod(lambda cls: cls(FraudAnswerGenerator(), ChunkSearcher([EXCERPT]))))
     monkeypatch.setattr("core.bait.build_scammer_generator", lambda: scammer)
     monkeypatch.setattr("core.bait.build_victim_generator", lambda: victim)
-    monkeypatch.setattr(app_bait, "READ_MESSAGE_SECONDS", 0)
+    monkeypatch.setattr(app_bait, "reading_seconds", lambda message_text: 0)
     monkeypatch.setattr(app_bait, "read_then_scroll_up", lambda slot, step: None)
     return AppTest.from_file(str(config.ROOT / "app.py"))
 
