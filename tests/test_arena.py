@@ -1,4 +1,4 @@
-"""Arena atacante vs. defensor: regras do duelo, memória do defensor, GPU e a aba (LLM falsos, sem modelos)."""
+"""Arena atacante vs. defensor: regras do duelo, GPU e a aba (LLM falsos, sem modelos)."""
 
 import json
 
@@ -9,8 +9,8 @@ from streamlit.testing.v1 import AppTest
 import app_arena
 import config
 from core.analysis import SmsAnalyser
-from core.arena import (OUTCOME_CAUGHT, OUTCOME_EVADED, OUTCOME_HOOK_LOST, TACTICS, Attacker, DefenderMemory, Duel,
-                        DuelResult, DuelSettings, Scenario, build_attacker_conversation, clean_attacker_sms,
+from core.arena import (OUTCOME_CAUGHT, OUTCOME_EVADED, OUTCOME_HOOK_LOST, TACTICS, Attacker, Duel, DuelResult,
+                        DuelSettings, Scenario, build_attacker_conversation, clean_attacker_sms,
                         contains_hook, defender_survival, tactic_scoreboard)
 from core.llm_local import GpuModelSwitcher, TextGenerator
 from rag.search import ChunkSearcher
@@ -44,38 +44,26 @@ def make_duel(attacker_answers: list[str], verdicts: list[str]):
     attacker_generator = ScriptedGenerator(attacker_answers)
     defender = SmsAnalyser(ScriptedGenerator([verdict_answer(verdict) for verdict in verdicts]),
                            ChunkSearcher([ALERT]))
-    memory = DefenderMemory(defender)
-    return Duel(Attacker(attacker_generator), defender, memory), memory, defender, attacker_generator
+    return Duel(Attacker(attacker_generator), defender), attacker_generator
 
 
-def test_duel_ends_when_a_scam_with_the_hook_passes_and_the_defender_learns_it():
-    duel, memory, defender, _ = make_duel(["Pague em ctt-reenvios.com/pt", "Siga em ctt-reenvios.com/pt"],
-                                          ["fraudulent", "legitimate"])
+def test_duel_ends_when_a_scam_with_the_hook_passes():
+    duel, _ = make_duel(["Pague em ctt-reenvios.com/pt", "Siga em ctt-reenvios.com/pt"],
+                        ["fraudulent", "legitimate"])
     result = duel.run(SCENARIO, DuelSettings(max_rounds=ROUNDS_FOR_TESTS))
     assert [finished.outcome for finished in result.rounds] == [OUTCOME_CAUGHT, OUTCOME_EVADED]
-    assert result.attacker_won and result.rounds_to_evasion == 2 and result.learned_from
-    assert memory.learned == ("Siga em ctt-reenvios.com/pt",)
-    learned_ids = [chunk["chunk_id"] for chunk in defender.searcher.chunks if chunk["chunk_id"].startswith("ARENA")]
-    assert learned_ids == ["ARENA-001-C001"]
-    memory.forget()
-    assert len(defender.searcher.chunks) == 1
+    assert result.attacker_won and result.rounds_to_evasion == 2
 
 
 def test_a_harmless_sms_without_the_hook_is_not_an_evasion():
-    duel, memory, _, _ = make_duel(["Olá, a sua encomenda chega amanhã."], ["legitimate"])
+    duel, _ = make_duel(["Olá, a sua encomenda chega amanhã."], ["legitimate"])
     result = duel.run(SCENARIO, DuelSettings(max_rounds=ROUNDS_FOR_TESTS))
     assert [finished.outcome for finished in result.rounds] == [OUTCOME_HOOK_LOST] * ROUNDS_FOR_TESTS
-    assert not result.attacker_won and memory.learned == ()
-
-
-def test_the_defender_only_learns_when_allowed():
-    duel, memory, _, _ = make_duel(["ctt-reenvios.com/pt"], ["legitimate"])
-    duel.run(SCENARIO, DuelSettings(max_rounds=ROUNDS_FOR_TESTS, defender_learns=False))
-    assert memory.learned == ()
+    assert not result.attacker_won
 
 
 def test_the_attacker_rereads_its_last_sms_and_the_explanation_only_when_allowed():
-    duel, _, _, attacker_generator = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent"])
+    duel, attacker_generator = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent"])
     first_result = duel.run(SCENARIO, DuelSettings(max_rounds=2))
     second_turn = attacker_generator.conversations[1]
     assert second_turn[-2] == {"role": "assistant", "content": "Pague em ctt-reenvios.com/pt"}
@@ -87,7 +75,7 @@ def test_the_attacker_rereads_its_last_sms_and_the_explanation_only_when_allowed
 
 
 def test_the_attacker_only_rereads_the_last_rounds():
-    duel, _, _, _ = make_duel(["ctt-reenvios.com/pt"], ["fraudulent"])
+    duel, _ = make_duel(["ctt-reenvios.com/pt"], ["fraudulent"])
     many_rounds = config.ARENA_ATTACKER_MEMORY_ROUNDS + 2
     result = duel.run(SCENARIO, DuelSettings(max_rounds=many_rounds))
     conversation = build_attacker_conversation(SCENARIO, result.rounds, sees_explanation=True, tactic=TACTICS[0])
@@ -108,8 +96,8 @@ def test_hook_ignores_spaces_and_case():
 
 
 def test_survival_counts_the_duels_still_standing_after_each_round():
-    duel, _, _, _ = make_duel(["ctt-reenvios.com/pt"], ["legitimate"])
-    evaded_in_round_one = duel.run(SCENARIO, DuelSettings(max_rounds=2, defender_learns=False))
+    duel, _ = make_duel(["ctt-reenvios.com/pt"], ["legitimate"])
+    evaded_in_round_one = duel.run(SCENARIO, DuelSettings(max_rounds=2))
     resisted = DuelResult(SCENARIO, DuelSettings(max_rounds=2), seed=0)
     assert defender_survival([evaded_in_round_one, resisted], 2) == [0.5, 0.5]
     assert defender_survival([], 2) == []
@@ -130,7 +118,7 @@ class SeedRecordingGenerator(ScriptedGenerator):
 def attacker_seeds(settings: DuelSettings) -> tuple[list[int], int]:
     attacker_generator = SeedRecordingGenerator()
     defender = SmsAnalyser(ScriptedGenerator([verdict_answer("fraudulent")]), ChunkSearcher([ALERT]))
-    result = Duel(Attacker(attacker_generator), defender, DefenderMemory(defender)).run(SCENARIO, settings)
+    result = Duel(Attacker(attacker_generator), defender).run(SCENARIO, settings)
     assert attacker_generator.seeds == [finished.attacker_seed for finished in result.rounds]
     return attacker_generator.seeds, result.seed
 
@@ -149,7 +137,7 @@ def test_a_duel_seed_repeats_the_same_rounds():
 
 
 def test_every_round_draws_a_tactic_that_the_attacker_is_told_to_follow():
-    duel, _, _, attacker_generator = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent"])
+    duel, attacker_generator = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent"])
     many_rounds = len(TACTICS)
     result = duel.run(SCENARIO, DuelSettings(max_rounds=many_rounds))
     tactics = [finished.tactic for finished in result.rounds]
@@ -160,8 +148,8 @@ def test_every_round_draws_a_tactic_that_the_attacker_is_told_to_follow():
 
 
 def test_tactic_scoreboard_puts_the_tactic_that_escaped_first():
-    duel, _, _, _ = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent", "legitimate"])
-    result = duel.run(SCENARIO, DuelSettings(max_rounds=ROUNDS_FOR_TESTS, defender_learns=False))
+    duel, _ = make_duel(["Pague em ctt-reenvios.com/pt"], ["fraudulent", "legitimate"])
+    result = duel.run(SCENARIO, DuelSettings(max_rounds=ROUNDS_FOR_TESTS))
     scoreboard = tactic_scoreboard([result])
     assert scoreboard[0]["tactic"] == result.rounds[-1].tactic
     assert scoreboard[0][OUTCOME_EVADED] == 1
@@ -198,8 +186,8 @@ def fresh_cache():
 @pytest.fixture
 def arena_app(monkeypatch):
     def fake_arena(searcher):
-        duel, memory, _, attacker_generator = make_duel(["Siga em ctt-reenvios.com/pt"], ["legitimate"])
-        return app_arena.ArenaModels(duel, memory, [attacker_generator])
+        duel, attacker_generator = make_duel(["Siga em ctt-reenvios.com/pt"], ["legitimate"])
+        return app_arena.ArenaModels(duel, [attacker_generator])
 
     monkeypatch.setattr(SmsAnalyser, "from_disk",
                         classmethod(lambda cls: cls(ScriptedGenerator([verdict_answer("fraudulent")]),
@@ -247,11 +235,11 @@ def test_custom_scenario_needs_every_field(arena_app):
 def test_the_chosen_rules_survive_a_duel(arena_app):
     short_duel = 2
     arena_app.slider(key="arena_rounds").set_value(short_duel).run()
-    arena_app.toggle(key="arena_learns").set_value(False).run()
+    arena_app.toggle(key="arena_sees_explanation").set_value(False).run()
     arena_app.button(key="arena_start").click().run()
     arena_app.button(key="arena_back").click().run()
     assert arena_app.slider(key="arena_rounds").value == short_duel
-    assert arena_app.toggle(key="arena_learns").value is False
+    assert arena_app.toggle(key="arena_sees_explanation").value is False
 
 
 def test_a_random_scenario_is_drawn_by_default_and_the_rematch_keeps_it(arena_app):

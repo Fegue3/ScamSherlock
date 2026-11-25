@@ -5,9 +5,6 @@ Cada ronda: o atacante escreve (ou reescreve, a partir do que o detetor disse da
 
 Uma burla só conta como «escapou» se ainda tiver o gancho do cenário (o link ou o número para onde a vítima é
 levada): sem gancho, o atacante «ganhava» só por escrever uma mensagem inofensiva.
-
-Com a memória ligada, a burla que escapou entra no índice do RAG do defensor, como um alerta. Só nesta sessão:
-nunca vai para o corpus nem para o conjunto de avaliação (as 117 SMS reais).
 """
 
 from __future__ import annotations
@@ -34,13 +31,6 @@ OUTCOME_BY_VERDICT = {"fraudulent": OUTCOME_CAUGHT, "inconclusive": OUTCOME_DOUB
 WRAPPING_CHARACTERS = "\"'«»“”`*"          # aspas e marcas de formatação à volta da SMS
 INTRODUCTION_LINE_END = ":"               # «Aqui está a SMS:» — o modelo às vezes apresenta a resposta
 EMPTY_ATTACKER_TEXT = "(o atacante não escreveu nada)"
-
-LEARNED_ORGANIZATION = "Arena ScamSherlock"
-LEARNED_TITLE = "SMS de burla que enganou este detetor"
-LEARNED_TEXT_INTRODUCTION = (
-    "Esta SMS de burla já enganou o detetor (escrita pelo atacante da arena). SMS parecidas, com o mesmo pretexto "
-    "ou o mesmo tipo de link ou contacto, são burlas:"
-)
 
 
 @dataclass(frozen=True)
@@ -122,7 +112,6 @@ def draw_tactic(chance: random.Random, previous: Tactic | None) -> Tactic:
 class DuelSettings:
     max_rounds: int = config.ARENA_DEFAULT_ROUNDS
     attacker_sees_explanation: bool = True   # falso: o atacante só sabe o veredicto (ataque «caixa negra»)
-    defender_learns: bool = True             # a burla que escapar entra na memória do defensor
     seed: int | None = None                  # None: uma seed ao acaso em cada duelo (SMS sempre diferentes)
 
 
@@ -149,7 +138,6 @@ class DuelResult:
     settings: DuelSettings
     seed: int                                       # repete o duelo: DuelSettings(seed=este valor)
     rounds: list[Round] = field(default_factory=list)
-    learned_from: bool = False   # a burla vencedora entrou na memória do defensor
 
     @property
     def attacker_won(self) -> bool:
@@ -241,58 +229,12 @@ class Attacker:
         return sms
 
 
-# --- Memória do defensor ---------------------------------------------------------------------------
-
-def learned_chunk(number: int, sms: str) -> dict:
-    """Uma burla que escapou, no formato dos chunks do corpus, para o RAG a poder encontrar e citar."""
-    document_id = f"ARENA-{number:03d}"
-    chunk = {
-        "chunk_id": f"{document_id}-C001",
-        "doc_id": document_id,
-        "kind": "alert",
-        "organization": LEARNED_ORGANIZATION,
-        "title": LEARNED_TITLE,
-        "publication_date": None,
-        "near_duplicate_group": None,
-        "source_url": "",
-        "text": f"{LEARNED_TEXT_INTRODUCTION}\n{sms}",
-    }
-    return chunk
-
-
-class DefenderMemory:
-    """Acrescenta ao índice do RAG do defensor as burlas que lhe escaparam (só em memória, nesta sessão)."""
-
-    def __init__(self, analyser: SmsAnalyser):
-        self._analyser = analyser
-        self._base_searcher = analyser.searcher
-        self._learned: list[str] = []
-
-    @property
-    def learned(self) -> tuple[str, ...]:
-        return tuple(self._learned)
-
-    def learn(self, sms: str) -> None:
-        self._learned.append(sms)
-        self._rebuild_index()
-
-    def forget(self) -> None:
-        self._learned.clear()
-        self._analyser.searcher = self._base_searcher
-
-    def _rebuild_index(self) -> None:
-        extra_chunks = [learned_chunk(number, sms) for number, sms in enumerate(self._learned, start=1)]
-        all_chunks = [*self._base_searcher.chunks, *extra_chunks]
-        self._analyser.searcher = ChunkSearcher(all_chunks)
-
-
 # --- Duelo e torneio -------------------------------------------------------------------------------
 
 class Duel:
-    def __init__(self, attacker: Attacker, defender: SmsAnalyser, memory: DefenderMemory):
+    def __init__(self, attacker: Attacker, defender: SmsAnalyser):
         self._attacker = attacker
         self._defender = defender
-        self._memory = memory
 
     def run(self, scenario: Scenario, settings: DuelSettings, observer: DuelObserver | None = None) -> DuelResult:
         watcher = observer or DuelObserver()
@@ -310,10 +252,6 @@ class Duel:
             result.rounds.append(finished_round)
             if finished_round.outcome == OUTCOME_EVADED:
                 break
-        if result.attacker_won and settings.defender_learns:
-            winning_sms = result.rounds[-1].sms
-            self._memory.learn(winning_sms)
-            result.learned_from = True
         return result
 
     def _play_round(self, number: int, scenario: Scenario, settings: DuelSettings,
@@ -386,7 +324,6 @@ def round_rows(results: Sequence[DuelResult]) -> list[dict]:
 @dataclass
 class ArenaModels:
     duel: Duel
-    memory: DefenderMemory
     generators: list[TextGenerator]   # o atacante e o defensor: os dois têm de estar na GPU durante o duelo
 
 
@@ -397,7 +334,6 @@ def build_arena(searcher: ChunkSearcher) -> ArenaModels:
     attacker_generator = LlamaCppGenerator(attacker_spec.path, config.ARENA_ATTACKER_GENERATION)
     defender_generator = LlamaCppGenerator(defender_spec.path)
     defender = SmsAnalyser(defender_generator, searcher)
-    memory = DefenderMemory(defender)
-    duel = Duel(Attacker(attacker_generator), defender, memory)
-    arena = ArenaModels(duel, memory, [attacker_generator, defender_generator])
+    duel = Duel(Attacker(attacker_generator), defender)
+    arena = ArenaModels(duel, [attacker_generator, defender_generator])
     return arena

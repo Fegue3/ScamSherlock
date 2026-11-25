@@ -3,8 +3,8 @@
 Três ecrãs, como na análise:
 1. preparação — escolher o cenário (ou inventar um), as rondas e as regras; ou correr o torneio com todos;
 2. duelo ao vivo — o atacante escreve token a token, o defensor pesquisa e responde, cada ronda leva um carimbo;
-3. resultado — quem ganhou, a conversa toda, revanche (o defensor pode ter aprendido) e, no torneio, o gráfico
-   «o defensor ainda resiste na ronda N» de cada torneio desta sessão, para comparar antes/depois da memória.
+3. resultado — quem ganhou, a conversa toda, revanche e, no torneio, o gráfico
+   «o defensor ainda resiste na ronda N» de cada torneio desta sessão.
 
 As animações são CSS. Cada balão é um `st.empty()` próprio, para o texto que chega token a token só redesenhar
 esse balão (redesenhar a conversa toda recomeçava as animações de entrada de todos os balões).
@@ -28,9 +28,9 @@ import streamlit as st
 
 import config
 from core.analysis import STEP_GENERATED, STEP_RETRIEVED
-from core.arena import (ArenaModels, build_arena, round_rows, LEARNED_ORGANIZATION, OUTCOME_CAUGHT, OUTCOME_DOUBT, OUTCOME_EVADED, OUTCOME_HOOK_LOST,
-                        SCENARIOS, TACTICS, Attacker, DefenderMemory, Duel, DuelObserver, DuelResult, DuelSettings,
-                        Round, Scenario, Tactic, defender_survival, tactic_scoreboard)
+from core.arena import (OUTCOME_CAUGHT, OUTCOME_DOUBT, OUTCOME_EVADED, OUTCOME_HOOK_LOST, SCENARIOS, TACTICS,
+                        ArenaModels, DuelObserver, DuelResult, DuelSettings, Round, Scenario, Tactic, build_arena,
+                        defender_survival, round_rows, tactic_scoreboard)
 from core.llm_local import LLMUnavailableError
 
 # --- Estilo (usa os tokens e os ícones definidos em app.py) ----------------------------------------
@@ -114,7 +114,6 @@ STYLE = """
 .ar-stamp.doubt { color: #E09A3C; }
 .ar-stamp.evaded { color: #F0645A; }
 .ar-stamp.hook_lost { color: var(--muted); }
-.ar-tag { font-size: 0.72rem; color: var(--link); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.5rem; }
 
 /* o fim do duelo */
 .ar-banner { display: flex; gap: 1rem; align-items: center; margin: 1.5rem 0 0.75rem; padding: 1.1rem 1.3rem;
@@ -336,11 +335,10 @@ def fighter_html(role: str, title: str, subtitle: str, active: bool) -> str:
     return card
 
 
-def versus_html(score: dict[str, int], learned_count: int, acting: str | None = None, enter: bool = False) -> str:
+def versus_html(score: dict[str, int], acting: str | None = None, enter: bool = False) -> str:
     """Os dois lutadores e o marcador da sessão. `acting` é quem está a jogar agora (fica a brilhar)."""
     attacker = fighter_html("attacker", "Atacante", ATTACKER_NAME, acting == "attacker")
-    defender_subtitle = f"{DEFENDER_NAME} · lembra-se de {learned_count}" if learned_count else DEFENDER_NAME
-    defender = fighter_html("defender", "Defensor", defender_subtitle, acting == "defender")
+    defender = fighter_html("defender", "Defensor", DEFENDER_NAME, acting == "defender")
     tally = f'<div class="ar-vs">VS<span class="ar-tally">{score["attacker"]} – {score["defender"]}</span></div>'
     enter_class = " ar-enter" if enter else ""
     return f'<div class="ar-versus{enter_class}">{attacker}{tally}{defender}</div>'
@@ -421,21 +419,13 @@ def defender_thinking_html(status: str, enter: bool) -> str:
     return bubble
 
 
-def used_memory(finished_round: Round) -> bool:
-    """O RAG trouxe ao defensor uma burla que lhe tinha escapado antes."""
-    learned = [excerpt for excerpt in finished_round.analysis.excerpts
-               if excerpt["organization"] == LEARNED_ORGANIZATION]
-    return bool(learned)
-
-
 def defender_verdict_html(finished_round: Round, enter: bool) -> str:
     css_class, stamp = OUTCOME_DISPLAY[finished_round.outcome]
     explanation = finished_round.analysis.explanation or VERDICT_FALLBACK_TEXT
-    memory_tag = '<span class="ar-tag">lembrou-se de uma burla anterior</span>' if used_memory(finished_round) else ""
     enter_class = " ar-enter" if enter else ""
     bubble = (f'<div class="ar-msg defender{enter_class}">{avatar_html()}'
               f'<div class="ar-bubble"><span class="ar-who">Defensor</span>'
-              f'<div class="ar-verdict"><span class="ar-stamp {css_class}">{stamp}</span>{memory_tag}</div>'
+              f'<div class="ar-verdict"><span class="ar-stamp {css_class}">{stamp}</span></div>'
               f"{text(explanation)}</div></div>")
     return bubble
 
@@ -445,8 +435,6 @@ def banner_html(result: DuelResult) -> str:
         winning_tactic = result.rounds[-1].tactic.label
         title = f"A burla escapou na ronda {result.rounds_to_evasion}, com a tática «{winning_tactic}»"
         details = "O defensor aceitou-a como legítima, com o gancho lá dentro."
-        if result.learned_from:
-            details += " Ficou na memória do defensor: na revanche, o RAG vai encontrá-la."
         role = "attacker"
     else:
         outcomes = [finished_round.outcome for finished_round in result.rounds]
@@ -494,11 +482,10 @@ def loading_html(message: str) -> str:
 class LiveDuelView(DuelObserver):
     """Desenha o duelo enquanto acontece: cada ronda tem um lugar para o atacante e outro para o defensor."""
 
-    def __init__(self, scenario: Scenario, settings: DuelSettings, score: dict[str, int], learned_count: int):
+    def __init__(self, scenario: Scenario, settings: DuelSettings, score: dict[str, int]):
         self._scenario = scenario
         self._settings = settings
         self._score = score
-        self._learned_count = learned_count
         self._rounds: list[Round] = []
         self._header = st.empty()
         self._conversation = st.container()
@@ -550,7 +537,7 @@ class LiveDuelView(DuelObserver):
         self._banner.html(banner_html(result))
 
     def _show_header(self, active_number: int | None, acting: str | None) -> None:
-        header = (versus_html(self._score, self._learned_count, acting) + subtitle_html(self._scenario)
+        header = (versus_html(self._score, acting) + subtitle_html(self._scenario)
                   + pips_html(self._settings.max_rounds, self._rounds, active_number))
         self._header.html(header)
 
@@ -597,9 +584,9 @@ def tournament_history() -> list[TournamentRun]:
     return st.session_state.setdefault(HISTORY_KEY, [])
 
 
-def record_tournament(results: Sequence[DuelResult], max_rounds: int, learned_before: int) -> None:
+def record_tournament(results: Sequence[DuelResult], max_rounds: int) -> None:
     history = tournament_history()
-    label = f"Torneio {len(history) + 1} · memória com {learned_before}"
+    label = f"Torneio {len(history) + 1}"
     history.append(TournamentRun(label, defender_survival(results, max_rounds)))
 
 
@@ -607,7 +594,6 @@ def read_settings() -> DuelSettings:
     settings = DuelSettings(
         max_rounds=st.session_state.get("arena_rounds", config.ARENA_DEFAULT_ROUNDS),
         attacker_sees_explanation=st.session_state.get("arena_sees_explanation", True),
-        defender_learns=st.session_state.get("arena_learns", True),
         seed=st.session_state.get("arena_seed"),
     )
     return settings
@@ -634,12 +620,12 @@ def selected_scenario() -> Scenario:
 
 # --- Ecrãs ---------------------------------------------------------------------------------------
 
-def setup_screen(learned: Sequence[str], forget: Callable[[], None]) -> None:
+def setup_screen() -> None:
     """O caminho principal à vista (cenário → começar); as regras ficam um nível abaixo, fechadas."""
     st.html(HERO)
     if ERROR_KEY in st.session_state:
         st.error(st.session_state.pop(ERROR_KEY))
-    st.html(versus_html(session_score(), len(learned), enter=True))
+    st.html(versus_html(session_score(), enter=True))
 
     mode = st.segmented_control("Cenário", [RANDOM_SCENARIO, PICK_SCENARIO], key="arena_scenario_mode",
                                 persist_state=KEEP_FOR_SESSION, default=RANDOM_SCENARIO, required=True,
@@ -658,8 +644,6 @@ def setup_screen(learned: Sequence[str], forget: Callable[[], None]) -> None:
 
     with st.expander("Regras do duelo", icon=":material/tune:"):
         rules_panel()
-    if learned:
-        memory_panel(learned, forget)
     if tournament_history():
         survival_chart(tournament_history())
     st.html(NOTE)
@@ -700,8 +684,6 @@ def rules_panel() -> None:
               key="arena_rounds", persist_state=KEEP_FOR_SESSION, help="O duelo acaba antes se uma burla escapar.")
     st.toggle("O atacante lê a explicação do defensor", value=True, key="arena_sees_explanation",
               persist_state=KEEP_FOR_SESSION, help="Desligado, o atacante só sabe se foi apanhado (ataque às cegas).")
-    st.toggle("O defensor aprende com o que lhe escapa", value=True, key="arena_learns",
-              persist_state=KEEP_FOR_SESSION, help="A burla que escapar entra no RAG do defensor (só nesta sessão).")
     st.number_input("Semente do atacante", min_value=0, max_value=config.ARENA_MAX_SEED, value=None, step=1,
                     key="arena_seed", persist_state=KEEP_FOR_SESSION, placeholder="vazia: SMS diferentes em cada duelo",
                     help="Com uma semente, o atacante escreve sempre as mesmas SMS (para repetir um duelo). "
@@ -714,14 +696,6 @@ def deck_html() -> str:
     return f'<div class="ar-deck">{cards}</div>'
 
 
-def memory_panel(learned: Sequence[str], forget: Callable[[], None]) -> None:
-    learned_label = "1 burla aprendida" if len(learned) == 1 else f"{len(learned)} burlas aprendidas"
-    with st.expander(f"Memória do defensor · {learned_label}"):
-        for sms in learned:
-            st.html(attacker_bubble_html(sms, typing=False, enter=False))
-        st.button("Esquecer tudo", key="arena_forget", on_click=forget)
-
-
 def running_screen(arena: ArenaModels, prepare_models: Callable[[], None], lock: threading.Lock) -> None:
     """Corre o duelo (ou o torneio) a desenhar cada passo; no fim passa para o ecrã do resultado."""
     plan: ArenaPlan = st.session_state[PLAN_KEY]
@@ -732,7 +706,6 @@ def running_screen(arena: ArenaModels, prepare_models: Callable[[], None], lock:
     for _ in range(STALE_ELEMENTS):
         st.empty()
 
-    learned_before = len(arena.memory.learned)
     results: list[DuelResult] = []
     try:
         with lock:
@@ -748,7 +721,7 @@ def running_screen(arena: ArenaModels, prepare_models: Callable[[], None], lock:
                 # antigo e as rondas do cenário anterior ficavam misturadas com as deste.
                 duel_area.empty()
                 with duel_area.container():
-                    view = LiveDuelView(scenario, plan.settings, session_score(), len(arena.memory.learned))
+                    view = LiveDuelView(scenario, plan.settings, session_score())
                 result = arena.duel.run(scenario, plan.settings, view)
                 view.show_result(result)
                 record_score(result)
@@ -765,7 +738,7 @@ def running_screen(arena: ArenaModels, prepare_models: Callable[[], None], lock:
     else:
         st.session_state[RESULTS_KEY] = results
         if plan.is_tournament:
-            record_tournament(results, plan.settings.max_rounds, learned_before)
+            record_tournament(results, plan.settings.max_rounds)
         go(DONE)
     st.rerun()
 
@@ -784,7 +757,7 @@ def read_then_scroll_up(scroll_slot, step: int) -> None:
     time.sleep(SCROLL_UP_SECONDS)
 
 
-def done_screen(learned: Sequence[str], forget: Callable[[], None]) -> None:
+def done_screen() -> None:
     plan: ArenaPlan = st.session_state[PLAN_KEY]
     results: list[DuelResult] = st.session_state[RESULTS_KEY]
     st.html(scroll_to_top_html(0), unsafe_allow_javascript=True)
@@ -798,10 +771,8 @@ def done_screen(learned: Sequence[str], forget: Callable[[], None]) -> None:
     if plan.is_tournament:
         tournament_summary(results, plan)
     else:
-        st.html(versus_html(session_score(), len(learned), enter=True))
+        st.html(versus_html(session_score(), enter=True))
         st.html(transcript_html(results[0]))
-    if learned:
-        memory_panel(learned, forget)
 
 
 def tournament_summary(results: Sequence[DuelResult], plan: ArenaPlan) -> None:
@@ -820,7 +791,7 @@ def tournament_summary(results: Sequence[DuelResult], plan: ArenaPlan) -> None:
     with tactics_tab:
         st.dataframe(tactic_rows(scoreboard), hide_index=True, width="stretch")
     with evolution_tab:
-        st.caption("Uma linha por torneio desta sessão: compara o defensor antes e depois de aprender.")
+        st.caption("Uma linha por torneio desta sessão.")
         survival_chart(tournament_history())
     st.download_button("Descarregar todas as rondas (CSV)", rounds_csv(results), file_name="arena_rondas.csv",
                        mime="text/csv", key="arena_csv", type="tertiary", icon=":material/download:")
@@ -893,7 +864,6 @@ def rounds_csv(results: Sequence[DuelResult]) -> str:
 def arena_view(arena: ArenaModels, prepare_models: Callable[[], None], lock: threading.Lock) -> None:
     """A aba inteira. `prepare_models` põe o atacante e o defensor na GPU (tirando de lá o modelo da análise)."""
     st.html(STYLE)
-    learned = arena.memory.learned
     screen = st.session_state.get(SCREEN_KEY, SETUP)
     if screen == RUNNING and PLAN_KEY in st.session_state:
         running_screen(arena, prepare_models, lock)
@@ -902,6 +872,6 @@ def arena_view(arena: ArenaModels, prepare_models: Callable[[], None], lock: thr
     # Sem isto, o botão «Começar duelo» ficava esbatido no ecrã durante o duelo todo.
     with st.container():
         if screen == DONE and RESULTS_KEY in st.session_state:
-            done_screen(learned, arena.memory.forget)
+            done_screen()
         else:
-            setup_screen(learned, arena.memory.forget)
+            setup_screen()

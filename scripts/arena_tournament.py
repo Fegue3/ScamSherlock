@@ -1,21 +1,15 @@
 """Torneios da arena sem interface, para o relatório: quantas burlas escapam, que táticas resultam e quais são.
 
-Cada torneio corre os cenários todos (core/arena.py) com a mesma regra de rondas. Com memória, as burlas que
-escapam entram no RAG do defensor e ficam lá para os torneios seguintes: o primeiro torneio mede o defensor sem
-memória e os seguintes mostram se ele aprende. Sem memória, todos os torneios medem o mesmo defensor.
-
-As burlas que escaparam ficam em rounds.csv (resultado = evaded): `scripts/evaluate.py --learned` usa-as para
-medir se a memória faz o defensor dar mais falsos alarmes nas SMS reais.
+Cada torneio corre os cenários todos (core/arena.py) com a mesma regra de rondas.
 
 Reproduzível: o torneio i usa a seed `--seed + i` em todos os duelos (cada cenário tira dela a sua sequência).
 
 Uso:
-    python3 -m scripts.arena_tournament --tournaments 3 --name torneios_com_memoria
-    python3 -m scripts.arena_tournament --tournaments 3 --name torneios_sem_memoria --no-memory
+    python3 -m scripts.arena_tournament --tournaments 3 --name torneios
 
 Saídas (em `results/arena/<nome>/`):
     rounds.csv     uma linha por ronda de todos os torneios
-    summary.json   fugas e curva de resistência por torneio, táticas, burlas aprendidas e configuração
+    summary.json   fugas e curva de resistência por torneio, táticas e configuração
 """
 
 from __future__ import annotations
@@ -41,7 +35,6 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--tournaments", type=int, default=DEFAULT_TOURNAMENTS, help="quantos torneios seguidos")
     parser.add_argument("--rounds", type=int, default=config.ARENA_DEFAULT_ROUNDS, help="rondas por duelo")
     parser.add_argument("--seed", type=int, default=config.SEED, help="seed do 1.º torneio (os seguintes somam 1)")
-    parser.add_argument("--no-memory", action="store_true", help="o defensor não aprende com as burlas que escapam")
     arguments = parser.parse_args()
     return arguments
 
@@ -56,11 +49,10 @@ def run_tournament(arena: ArenaModels, settings: DuelSettings, number: int) -> l
     return results
 
 
-def tournament_summary(results: list[DuelResult], settings: DuelSettings, learned_before: int) -> dict:
+def tournament_summary(results: list[DuelResult], settings: DuelSettings) -> dict:
     evaded = [result for result in results if result.attacker_won]
     summary = {
         "seed": settings.seed,
-        "learned_before": learned_before,
         "evaded": len(evaded),
         "duels": len(results),
         "evaded_scenarios": [result.scenario.key for result in evaded],
@@ -97,22 +89,18 @@ def main() -> None:
     tournaments = []
     for index in range(arguments.tournaments):
         number = index + 1
-        settings = DuelSettings(max_rounds=arguments.rounds, defender_learns=not arguments.no_memory,
-                                seed=arguments.seed + index)
-        learned_before = len(arena.memory.learned)
+        settings = DuelSettings(max_rounds=arguments.rounds, seed=arguments.seed + index)
         results = run_tournament(arena, settings, number)
-        tournaments.append(tournament_summary(results, settings, learned_before))
+        tournaments.append(tournament_summary(results, settings))
         rows.extend({"torneio": number, **row} for row in round_rows(results))
         all_results.extend(results)
         print(f"[torneio {number}] {tournaments[-1]['evaded']} de {len(results)} burlas escaparam\n")
 
     summary = {
         "settings": {"tournaments": arguments.tournaments, "rounds": arguments.rounds, "seed": arguments.seed,
-                     "memory": not arguments.no_memory, "attacker": config.ARENA_ATTACKER_LLM_NAME,
-                     "defender": config.ARENA_DEFENDER_LLM_NAME},
+                     "attacker": config.ARENA_ATTACKER_LLM_NAME, "defender": config.ARENA_DEFENDER_LLM_NAME},
         "tournaments": tournaments,
         "tactics": tactic_totals(all_results),
-        "learned_sms": list(arena.memory.learned),
     }
     output_dir.mkdir(parents=True, exist_ok=True)
     write_rounds(rows, output_dir / "rounds.csv")

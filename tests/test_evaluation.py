@@ -2,8 +2,7 @@
 
 import pytest
 
-from scripts.evaluate import (load_learned_sms, load_test_messages, relevant_doc_ids, relevant_rank,
-                              retrieval_metrics, verdict_metrics)
+from scripts.evaluate import load_test_messages, relevant_doc_ids, relevant_rank, retrieval_metrics, verdict_metrics
 
 
 def message(message_id, label, doc_id="A", duplicate_of=None, conversation_id=None):
@@ -66,10 +65,3 @@ def test_summary_measures_retrieval_only_on_sms_with_a_source_alert_and_splits_b
     summary = summarize(rows, [True, False])
     assert summary["retrieval"]["recall@1"] == 1.0          # a SMS pt-PT sem alerta não conta como falha da pesquisa
     assert set(summary["by_origin"]) == {"ctt", "ptpt"}
-
-
-def test_learned_sms_are_only_the_scams_that_escaped_without_repeats(tmp_path):
-    rounds = tmp_path / "rounds.csv"
-    rounds.write_text("torneio,resultado,sms\n1,caught,apanhada\n1,evaded,escapou\n2,evaded,escapou\n"
-                      "2,doubt,na duvida\n", encoding="utf-8")
-    assert load_learned_sms(rounds) == ["escapou"]
