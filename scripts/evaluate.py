@@ -20,6 +20,8 @@ Saídas (em `results/<nome>/`):
 Uso:
     python3 -m scripts.evaluate                  # escreve em results/final/
     python3 -m scripts.evaluate --name v7        # outra pasta, para comparar versões do prompt
+    python3 -m scripts.evaluate --name arena/defensor_3b_memoria --learned results/arena/torneios_com_memoria/rounds.csv
+        # o defensor com as burlas da arena que lhe escaparam na memória (mede os falsos alarmes que isso traz)
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 import config
 from core.analysis import INCONCLUSIVE, SmsAnalyser
+from core.arena import OUTCOME_EVADED, DefenderMemory
 from core.io_utils import read_jsonl, sha256_text
 
 FRAUD, LEGITIMATE = "fraudulent", "legitimate"
@@ -244,9 +247,27 @@ def print_summary(summary: dict) -> None:
     print(f"Erros do sistema: {len(summary['rag_errors'])} (lista no summary.json)")
 
 
+def load_learned_sms(path: Path) -> list[str]:
+    """As burlas que escaparam ao defensor num rounds.csv de scripts/arena_tournament.py, sem repetidas."""
+    with path.open(encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    escaped = [row["sms"] for row in rows if row["resultado"] == OUTCOME_EVADED]
+    unique = list(dict.fromkeys(escaped))
+    return unique
+
+
+def teach(analyser: SmsAnalyser, learned_sms: list[str]) -> None:
+    """Põe as burlas da arena no RAG do analisador, como a arena faz quando o defensor aprende."""
+    memory = DefenderMemory(analyser)
+    for sms in learned_sms:
+        memory.learn(sms)
+
+
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Avaliação do ScamSherlock em SMS reais (CTT e pt-PT).")
     parser.add_argument("--name", default="final", help="pasta em results/ (por defeito, final)")
+    parser.add_argument("--learned", type=Path, default=None,
+                        help="rounds.csv da arena: as burlas que escaparam entram na memória do RAG antes de avaliar")
     arguments = parser.parse_args()
     return arguments
 
@@ -263,6 +284,12 @@ def main() -> None:
     # não no fim, se faltar alguma coisa (p. ex. o git).
     record = run_record()
     analyser = SmsAnalyser.from_disk()
+    if arguments.learned:
+        learned_sms = load_learned_sms(arguments.learned)
+        teach(analyser, learned_sms)
+        record["learned"] = {"file": str(arguments.learned), "sms": len(learned_sms),
+                             "sha256": file_sha256(arguments.learned)}
+        print(f"Memória: {len(learned_sms)} burlas da arena no RAG")
     rows = []
     for position, message in enumerate(messages, start=1):
         relevant = relevant_doc_ids(message, documents_by_id) if message["doc_id"] else set()
