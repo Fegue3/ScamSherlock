@@ -80,6 +80,15 @@ LLM_MODELS = {
         repo_id="bartowski/Qwen2.5-7B-Instruct-GGUF",
         filename="Qwen2.5-7B-Instruct-Q4_K_M.gguf",
     ),
+    # Arena atacante vs. defensor: os dois modelos têm de caber juntos na GPU de 6 GB (o 7B sozinho ocupa 4,7 GB).
+    "qwen2.5-3b": LLMModelSpec(  # 2024; 1,9 GB — defensor da arena
+        repo_id="bartowski/Qwen2.5-3B-Instruct-GGUF",
+        filename="Qwen2.5-3B-Instruct-Q4_K_M.gguf",
+    ),
+    "gemma3-4b-abliterated": LLMModelSpec(  # 2025; 2,5 GB — atacante: sem a «direção de recusa», escreve burlas
+        repo_id="bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF",
+        filename="mlabonne_gemma-3-4b-it-abliterated-Q4_K_M.gguf",
+    ),
 }
 # Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
 # SMS legítimas (o Qwen3.5-4B, 0%) e manteve 100% das fraudes; o 4B não distingue domínios oficiais de imitações.
@@ -91,7 +100,45 @@ LLM_CONTEXT_WINDOW_TOKENS = 4096
 LLM_MAX_OUTPUT_TOKENS = 300   # as respostas têm ~100 tokens; trava um modelo em repetição
 LLM_TEMPERATURE = 0.2   # controla a aleatoriedade na escolha da palavra: queremos respostas estáveis
 LLM_GPU_LAYERS = -1     # convenção do llama.cpp: todas as camadas na GPU (ignorado sem GPU)
+LLM_BATCH_TOKENS = 512  # tokens do prompt lidos de cada vez (valor por omissão do llama.cpp)
 
+
+@dataclass(frozen=True)
+class GenerationSettings:
+    """Como um modelo é carregado e como gera: cada papel (analisar, atacar) tem as suas."""
+
+    context_window_tokens: int
+    batch_tokens: int
+    max_output_tokens: int
+    temperature: float
+
+
+ANALYSIS_GENERATION = GenerationSettings(
+    context_window_tokens=LLM_CONTEXT_WINDOW_TOKENS,
+    batch_tokens=LLM_BATCH_TOKENS,
+    max_output_tokens=LLM_MAX_OUTPUT_TOKENS,
+    temperature=LLM_TEMPERATURE,
+)
+
+# --- Arena: atacante (LLM abliterated) vs. defensor (ScamSherlock) -------------------------------
+# O defensor da arena é o mesmo pipeline (RAG + prompt), com um LLM mais pequeno: o 7B não cabe na GPU ao lado
+# do atacante. Medido numa RTX 3060 de 6 GB: atacante ≈ 3,1 GB + defensor ≈ 2,5 GB.
+ARENA_ATTACKER_LLM_NAME = "gemma3-4b-abliterated"
+ARENA_DEFENDER_LLM_NAME = "qwen2.5-3b"
+ARENA_ATTACKER_GENERATION = GenerationSettings(
+    context_window_tokens=2048,  # chega para as instruções e as últimas rondas; 4096 já não cabia na GPU
+    batch_tokens=256,            # o vocabulário do Gemma (262 mil tokens) torna cada lote caro em memória
+    max_output_tokens=160,       # uma SMS (≤ ARENA_SMS_MAX_CHARS) tem menos de 100 tokens
+    temperature=0.9,             # o atacante deve variar o texto de ronda para ronda
+)
+# O atacante usa uma seed nova em cada ronda (SMS diferentes em cada duelo); o defensor mantém a SEED fixa, para dar
+# sempre o mesmo veredicto à mesma SMS. Cada duelo guarda a sua seed, para poder ser repetido.
+ARENA_MAX_SEED = 2**31 - 1           # o llama.cpp aceita seeds inteiras de 32 bits com sinal
+ARENA_SMS_MAX_CHARS = 320            # duas SMS encadeadas; o resto do texto do atacante é cortado
+ARENA_ATTACKER_MEMORY_ROUNDS = 3     # rondas anteriores que o atacante relê (o resto não cabe no contexto)
+ARENA_DEFAULT_ROUNDS = 5
+ARENA_MIN_ROUNDS = 1
+ARENA_MAX_ROUNDS = 8
 
 
 # --- Reprodutibilidade --------------------------------------------------------

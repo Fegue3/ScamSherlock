@@ -1,4 +1,6 @@
-"""Interface do ScamSherlock, em três ecrãs, um de cada vez:
+"""Interface do ScamSherlock. Duas abas: «Analisar SMS» e «Arena» (atacante contra defensor, em app_arena.py).
+
+A análise tem três ecrãs, um de cada vez:
 
 1. entrada  — uma caixa grande no meio da página para colar a SMS;
 2. análise  — a SMS como «prova», com os passos reais a acontecer (pesquisa, modelo, verificação);
@@ -11,9 +13,9 @@ Uso (dentro da pasta ScamSherlock):
     streamlit run app.py
 """
 
-import html
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
@@ -21,7 +23,8 @@ import streamlit as st
 
 import config
 from core.analysis import STEP_GENERATED, STEP_RETRIEVED, Analysis, SmsAnalyser, validate_sms
-from core.llm_local import LLMUnavailableError
+from app_arena import ArenaModels, arena_view, build_arena, leave_running_duel, short_organizations, text
+from core.llm_local import GpuModelSwitcher, LLMUnavailableError
 
 # --- Sistema de design ---------------------------------------------------------------------------
 # Ícones desenhados (24×24, traço 2). O Streamlit remove <svg> do HTML, por isso entram como máscara
@@ -34,6 +37,8 @@ ICONS = {
     "check": '<path d="m6.5 12.4 3.6 3.6 7.4-7.6"/>',
     "chevron": '<path d="m6 9 6 6 6-6"/>',
     "external": '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    "sword": '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
+    "shield": '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
 }
 
 
@@ -228,11 +233,6 @@ STEPS = (
 )
 
 
-def text(value: str) -> str:
-    """Texto da SMS, do LLM ou dos alertas, seguro para HTML (sem links nem etiquetas)."""
-    return html.escape(value, quote=True)
-
-
 def brand_html() -> str:
     return '<div class="ss-brand"><span class="ss-icon" aria-hidden="true"></span>ScamSherlock</div>'
 
@@ -249,12 +249,10 @@ def stage_html(sms_text: str, steps_done: int, details: dict[int, str]) -> str:
 
 
 def retrieved_detail(excerpts: list[dict]) -> str:
-    """«4 excertos encontrados: CTT, gov.pt.» (só a primeira parte do nome de cada organização)."""
-    short_names = (excerpt["organization"].split(" – ")[0].split(" / ")[0] for excerpt in excerpts)
-    organizations = list(dict.fromkeys(short_names))
+    """«4 excertos encontrados: CTT, gov.pt.»"""
     if not excerpts:
         return "Nenhum excerto parecido."
-    return f"{len(excerpts)} excertos encontrados: {', '.join(organizations)}."
+    return f"{len(excerpts)} excertos encontrados: {short_organizations(excerpts)}."
 
 
 def verdict_html(verdict: str) -> str:
@@ -309,12 +307,34 @@ INPUT, RUNNING, RESULT = "input", "running", "result"
 UNEXPECTED_ERROR_MESSAGE = "Ocorreu um erro no modelo local durante a análise. Tente de novo."
 INPUT_SCREEN_ELEMENTS = 9     # ≥ elementos do ecrã de entrada (título, erros, formulário, exemplos, nota)
 
+MODE_ANALYSE, MODE_ARENA = "Analisar SMS", "Arena"
+MODE_KEY = "mode"
+GPU_GROUP_ANALYSIS, GPU_GROUP_ARENA = "analysis", "arena"
+
+
+@dataclass
+class Runtime:
+    """Tudo o que vive enquanto o servidor estiver ligado, partilhado por todos os separadores abertos."""
+
+    analyser: SmsAnalyser
+    arena: ArenaModels
+    gpu: GpuModelSwitcher   # a GPU leva o modelo da análise ou os dois da arena, nunca os três
+    lock: threading.Lock    # impede duas gerações ao mesmo tempo: o llama-cpp não as aguenta no mesmo modelo
+
+    def prepare_analysis(self) -> None:
+        self.gpu.activate(GPU_GROUP_ANALYSIS)
+
+    def prepare_arena(self) -> None:
+        self.gpu.activate(GPU_GROUP_ARENA)
+
 
 @st.cache_resource(show_spinner="A carregar o modelo (só da primeira vez)…")
-def load_analyser() -> tuple[SmsAnalyser, threading.Lock]:
-    """Um modelo por servidor, reutilizado em cada SMS. O lock impede duas gerações ao mesmo tempo
-    (dois separadores abertos): o llama-cpp não aguenta gerações simultâneas no mesmo modelo."""
-    return SmsAnalyser.from_disk(), threading.Lock()
+def load_runtime() -> Runtime:
+    """O modelo da análise já fica na GPU (a 1.ª análise não espera por ele); os da arena só quando forem usados."""
+    analyser = SmsAnalyser.from_disk()
+    arena = build_arena(analyser.searcher)
+    gpu = GpuModelSwitcher({GPU_GROUP_ANALYSIS: [analyser.generator], GPU_GROUP_ARENA: arena.generators})
+    return Runtime(analyser, arena, gpu, threading.Lock())
 
 
 def go(screen: str, sms_text: str | None = None) -> None:
@@ -345,7 +365,7 @@ def input_screen() -> None:
     st.html(NOTE)
 
 
-def running_screen(analyser: SmsAnalyser, lock: threading.Lock) -> None:
+def running_screen(runtime: Runtime) -> None:
     """Corre a análise mostrando cada passo real; no fim passa para o ecrã do resultado."""
     sms_text = st.session_state["sms_text"]
     stage = st.empty()
@@ -364,9 +384,10 @@ def running_screen(analyser: SmsAnalyser, lock: threading.Lock) -> None:
             stage.html(stage_html(sms_text, 2, details))
 
     try:
-        with lock:
+        with runtime.lock:
+            runtime.prepare_analysis()   # depois da arena, o modelo da análise volta à GPU (≈4 s)
             start_time = time.perf_counter()
-            st.session_state["analysis"] = analyser.analyse(sms_text, on_step=show_step)
+            st.session_state["analysis"] = runtime.analyser.analyse(sms_text, on_step=show_step)
             st.session_state["elapsed"] = time.perf_counter() - start_time
     except (ValueError, LLMUnavailableError) as error:
         st.session_state["error"] = str(error)     # mostrado no ecrã de entrada, para onde se volta
@@ -385,28 +406,50 @@ def result_screen() -> None:
     st.html(report_html(st.session_state["analysis"], st.session_state["elapsed"]))
 
 
+def leave_running_screens() -> None:
+    """Mudar de aba interrompe o que estava a correr: cada aba volta ao seu primeiro ecrã, não recomeça."""
+    if st.session_state.get("screen") == RUNNING:
+        go(INPUT)
+    leave_running_duel()
+
+
+def header() -> None:
+    brand_column, navigation_column = st.columns([1, 1], vertical_alignment="center")
+    brand_column.html(brand_html())
+    with navigation_column:
+        st.segmented_control("Modo", [MODE_ANALYSE, MODE_ARENA], key=MODE_KEY, default=MODE_ANALYSE, required=True,
+                             label_visibility="collapsed", on_change=leave_running_screens, width="stretch")
+
+
+def analysis_view(runtime: Runtime) -> None:
+    screen = st.session_state.get("screen", INPUT)
+    if screen == RUNNING:
+        running_screen(runtime)
+    elif screen == RESULT and "analysis" in st.session_state:
+        result_screen()
+    else:
+        input_screen()
+
+
 def main() -> None:
     st.set_page_config(page_title="ScamSherlock", page_icon=":material/search:", layout="centered")
     st.html(STYLE)
-    st.html(brand_html())
+    header()
     if Path.cwd().resolve() != config.ROOT:
         st.warning("Corra `streamlit run app.py` dentro da pasta ScamSherlock: noutra pasta a página "
                    "fica visível na rede local e com telemetria.")
     try:
-        analyser, lock = load_analyser()
+        runtime = load_runtime()
     except (LLMUnavailableError, FileNotFoundError) as error:
         st.error(str(error))
         st.stop()
 
-    # Os três ecrãs ocupam o mesmo contentor, por isso cada um substitui o anterior.
-    screen = st.session_state.get("screen", INPUT)
+    # Os ecrãs ocupam o mesmo contentor, por isso cada um substitui o anterior.
     with st.container():
-        if screen == RUNNING:
-            running_screen(analyser, lock)
-        elif screen == RESULT and "analysis" in st.session_state:
-            result_screen()
+        if st.session_state.get(MODE_KEY, MODE_ANALYSE) == MODE_ARENA:
+            arena_view(runtime.arena, runtime.prepare_arena, runtime.lock)
         else:
-            input_screen()
+            analysis_view(runtime)
 
 
 if __name__ == "__main__":     # o Streamlit corre o ficheiro como __main__; importá-lo (testes) não arranca a página

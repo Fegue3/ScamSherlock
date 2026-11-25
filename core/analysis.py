@@ -82,6 +82,10 @@ class SmsAnalyser:
         self._generator = generator
         self.searcher = searcher
 
+    @property
+    def generator(self) -> TextGenerator:
+        return self._generator
+
     @classmethod
     def from_disk(cls) -> "SmsAnalyser":
         """O LLM local (já carregado na GPU, para a 1.ª análise não esperar por ele) e o índice dos chunks."""
