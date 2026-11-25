@@ -90,7 +90,7 @@ LLM_MODELS = {
         filename="mlabonne_gemma-3-4b-it-abliterated-Q4_K_M.gguf",
     ),
 }
-# Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
+# Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
 # SMS legítimas (o Qwen3.5-4B, 0%) e manteve 100% das fraudes; o 4B não distingue domínios oficiais de imitações.
 DEFAULT_LLM_NAME = "qwen2.5-7b"
 LLM_NAME = os.environ.get("SCAMSHERLOCK_LLM", DEFAULT_LLM_NAME)

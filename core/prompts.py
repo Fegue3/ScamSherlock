@@ -88,7 +88,7 @@ PRUDENCE_RULES = (
     "Responde só com JSON neste formato: "
 )
 # O veredicto vem primeiro. Testado com ele no fim (raciocinar antes de decidir): o modelo de 4B abria sempre a
-# explicação com «Apresenta sinais compatíveis com fraude» e essa frase arrastava o veredicto (docs/PRD.md §5.1).
+# explicação com «Apresenta sinais compatíveis com fraude» e essa frase arrastava o veredicto (docs/PRD/PRD.md §5.1).
 ANSWER_FORMAT = (
     '{{"verdict": "fraudulent|legitimate|inconclusive", "explanation": "2 a 3 frases curtas", '
     '"citations": {citations}, "recommendation": "1 frase: o que a pessoa deve fazer"}}'

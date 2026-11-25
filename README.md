@@ -49,23 +49,33 @@ python3 -m pytest -q
 python3 -m scripts.evaluate      # → results/final/ (~20 min na GPU, com o portátil ligado à corrente)
 ```
 
-Corre o conjunto final de 117 SMS reais (as 24 de teste dos alertas CTT e as 93 recebidas pelo grupo, em
+Corre o conjunto final de 118 SMS reais (as 24 de teste dos alertas CTT e as 94 recebidas pelo grupo, em
 `data/ptpt_sms.csv`; cópias contam uma vez) **com RAG** e com o **LLM sozinho**, e mede veredicto (no total e por
-origem), pesquisa (Recall@k, MRR, só nas SMS CTT, que têm alerta de origem) e citações. A seed vai em cada pedido ao LLM:
-repetir com os mesmos dados e o mesmo modelo dá ficheiros iguais. O `summary.json` guarda a impressão digital
+origem), pesquisa (Recall@k, MRR, só nas SMS CTT, que têm alerta de origem) e citações. A seed vai em cada pedido ao LLM
+e o modelo começa cada pedido sem o estado do anterior: o veredicto de uma SMS não depende das que foram analisadas antes. O `summary.json` guarda a impressão digital
 (SHA-256) dos dados e do modelo, o commit do git e as versões usadas.
+
+Arena (um LLM sem recusas escreve burlas, o ScamSherlock tenta apanhá-las):
+
+```bash
+python3 -m scripts.arena_tournament --name torneios                            # → results/arena/torneios/
+SCAMSHERLOCK_LLM=qwen2.5-3b python3 -m scripts.evaluate --name arena/defensor_3b   # o defensor nas 118 SMS reais
+```
+
+O defensor da arena é o 3B, porque o 7B da análise não cabe na GPU de 6 GB ao lado do atacante.
 
 Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 
 ## 4. Estrutura
 
 - `app.py`: interface Streamlit (só em localhost, sem telemetria: `.streamlit/config.toml`)
-- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local
+- `app_arena.py`: aba «Arena» da interface (atacante contra defensor)
+- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local, duelos da arena (`arena.py`)
 - `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
 - `data/ptpt_sms.csv`: conjunto de teste, SMS reais transcritas à mão (capturas em `../Fotos-Scam/`, fora do git)
 - `results/`: saídas da avaliação (entregues no ZIP)
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM),
-  `evaluate.py` (avaliação).
+  `evaluate.py` (avaliação), `arena_tournament.py` (torneios da arena).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
 - `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
   **não entregar** (excluídos pelo `.gitignore`)

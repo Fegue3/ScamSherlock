@@ -39,6 +39,27 @@ def test_missing_model_gives_clear_error_without_download(tmp_path):
         generator.generate(messages)
 
 
+class FakeLlama:
+    def __init__(self):
+        self.calls = []
+
+    def reset(self):
+        self.calls.append("reset")
+
+    def create_chat_completion(self, **request):
+        self.calls.append("generate")
+        return {"choices": [{"message": {"content": "ok"}}]}
+
+
+def test_every_answer_starts_without_the_previous_request():
+    generator = LlamaCppGenerator()
+    fake_model = FakeLlama()
+    generator._model = fake_model
+    generator.generate([])
+    generator.generate([])
+    assert fake_model.calls == ["reset", "generate", "reset", "generate"]
+
+
 def test_a_context_overflow_becomes_a_message_the_user_can_act_on():
     with pytest.raises(ValueError, match="demasiado longa"):
         with context_overflow_as_user_error():

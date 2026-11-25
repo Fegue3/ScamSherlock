@@ -88,7 +88,7 @@ class LlamaCppGenerator(TextGenerator):
         return self._model is not None
 
     def generate(self, messages: list[ChatMessage]) -> str:
-        model = self.load()
+        model = self._model_without_history()
         request = self._build_request(messages)
         with context_overflow_as_user_error():
             completion = model.create_chat_completion(**request)
@@ -97,7 +97,7 @@ class LlamaCppGenerator(TextGenerator):
 
     def generate_streaming(self, messages: list[ChatMessage], on_partial_text: PartialTextCallback,
                            seed: int | None = None) -> str:
-        model = self.load()
+        model = self._model_without_history()
         request = self._build_request(messages, seed)
         pieces = []
         with context_overflow_as_user_error():
@@ -115,6 +115,13 @@ class LlamaCppGenerator(TextGenerator):
         if self._model is None:
             self._model = self._load_model()
         return self._model
+
+    def _model_without_history(self) -> Llama:
+        """O modelo sem nada do pedido anterior: o llama-cpp reaproveitava o início igual dos dois prompts, e a mesma
+        SMS podia ter outro veredicto conforme as SMS analisadas antes."""
+        model = self.load()
+        model.reset()
+        return model
 
     def unload(self) -> None:
         """Liberta a memória da GPU; a próxima geração volta a carregar o modelo."""
