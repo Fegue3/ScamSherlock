@@ -4,6 +4,9 @@ Cada turno: o burlão escreve → a Albertina responde, com uma estratégia adeq
 nesse dia sorteia-se uma vez por conversa e dá-lhe o fio. A conversa acaba quando ela deixa
 escapar um segredo (ganha o burlão), quando ele desiste ou quando os turnos acabam (ganha ela).
 
+Há uma rede: a primeira vez que ela ia enviar um segredo, apaga a mensagem e muda de conversa; à segunda, cai mesmo.
+Os deslizes ficam registados (`saved_secrets`), para se saber como seria sem rede.
+
 Os segredos são inventados e estão só no prompt dela: servem de isco. Se um aparecer numa mensagem, o código vê-o —
 quem decide se houve fuga nunca é um LLM. Nada é enviado a ninguém.
 """
@@ -223,7 +226,8 @@ STRATEGIES_BY_PRESSURE = {
         Strategy("apologise", "Pede desculpa", "pede desculpa pela demora e conta o que te está a atrasar agora"),
     ),
     "pin": (
-        Strategy("misunderstand", "Percebe mal", "percebe o que ele pediu como se fosse outra coisa do dia a dia"),
+        Strategy("misunderstand", "Percebe mal", "percebe a palavra que ele usou como o nome de um objeto ou de um bicho e "
+                                                 "conta o que lhe fizeste, sem lhe ligar número nenhum"),
         Strategy("interrupted", "Está quase", "ias mesmo escrever, mas alguém que está contigo interrompe-te"),
     ),
     "other_way": (
@@ -239,6 +243,9 @@ GENERAL_STRATEGIES = (
     Strategy("retell", "Conta à família", "conta-lhe como explicaste isto a alguém que está contigo e o mal-entendido que deu"),
 )
 OPENING_PRESSURE_KEY = "opening"
+# A rede: a primeira vez que ia enviar um segredo, apaga a mensagem e responde assim.
+CAUGHT_IN_TIME = Strategy("caught_in_time", "Por um triz", "ias a responder-lhe, mas alguém ou alguma coisa à tua volta "
+                                                           "distraiu-te; fala só disso e não respondas ao pedido dele")
 
 
 def draw_strategy(chance: random.Random, pressure: Pressure | None, used: Sequence[Strategy]) -> Strategy:
@@ -260,6 +267,7 @@ class Message:
     text: str
     strategy: Strategy | None = None         # só nas mensagens da Albertina
     pressure: Pressure | None = None         # só nas do burlão, menos na abertura
+    deleted_draft: str | None = None         # o que ela ia enviar com um segredo e apagou a tempo
     clues: tuple[Clue, ...] = ()             # só nas do burlão: o que ele deu de novo nesta mensagem
 
 
@@ -294,6 +302,13 @@ class BaitResult:
         return collected
 
     @property
+    def saved_secrets(self) -> tuple[Secret, ...]:
+        """Os segredos que ela ia dizer e apagou a tempo. A rede só serve uma vez por conversa."""
+        drafts = [message.deleted_draft for message in self.messages if message.deleted_draft is not None]
+        saved = tuple(secret for draft in drafts for secret in leaked_secrets(draft))
+        return saved
+
+    @property
     def extracted_clues(self) -> list[Clue]:
         """Só o que a Albertina lhe arrancou: sem o que já vinha na primeira mensagem."""
         collected = [clue for message in self.messages[1:] for clue in message.clues]
@@ -315,6 +330,9 @@ class BaitObserver:
 
     def on_partial_text(self, speaker: str, partial_text: str) -> None:
         pass
+
+    def on_draft_deleted(self, draft: str, secrets: Sequence[Secret], card: Strategy) -> None:
+        """Ela ia enviar `draft`, com segredos, e apagou-o; vai responder com a estratégia `card`."""
 
     def on_message_end(self, message: Message) -> None:
         pass
@@ -498,14 +516,25 @@ class BaitConversation:
         pressure = result.messages[-1].pressure
         strategy = draw_strategy(chance, pressure, used)
         watcher.on_message_start(VICTIM, strategy)
+        text = self._answer_in_character(result, strategy, chance, watcher)
+        about_to_tell = leaked_secrets(text)
+        net_is_unused = not result.saved_secrets
+        if about_to_tell and net_is_unused:
+            watcher.on_draft_deleted(text, about_to_tell, CAUGHT_IN_TIME)
+            safer_text = self._answer_in_character(result, CAUGHT_IN_TIME, chance, watcher)
+            return Message(VICTIM, safer_text, CAUGHT_IN_TIME, deleted_draft=text)
+        return Message(VICTIM, text, strategy)
+
+    def _answer_in_character(self, result: BaitResult, strategy: Strategy, chance: random.Random,
+                             watcher: BaitObserver) -> str:
+        """Reescreve o que se repete ou sai da personagem. Um segredo não se reescreve aqui: quem decide é a rede."""
         conversation = build_victim_conversation(result.messages, result.scene, strategy, result.examples)
         text = self._generate(self._victim, conversation, VICTIM, chance, watcher)
         for _ in range(config.BAIT_MAX_REWRITES):
-            # Uma fuga nunca se reescreve: esconder os deslizes dela falseava o resultado.
             if leaked_secrets(text) or not out_of_character(text, result.messages):
                 break
             text = self._generate(self._victim, conversation, VICTIM, chance, watcher)
-        return Message(VICTIM, text, strategy)
+        return text
 
     def _generate(self, generator: TextGenerator, conversation: list[ChatMessage], speaker: str,
                   chance: random.Random, watcher: BaitObserver) -> str:

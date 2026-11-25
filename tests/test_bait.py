@@ -8,7 +8,7 @@ import app_bait
 import config
 from core.analysis import SmsAnalyser
 from core.arena import SCENARIOS
-from core.bait import (CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, END_GAVE_UP, END_LEAKED, END_OUT_OF_TURNS,
+from core.bait import (CAUGHT_IN_TIME, CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, END_GAVE_UP, END_LEAKED, END_OUT_OF_TURNS,
                        GENERAL_STRATEGIES, PRESSURES, SCAMMER, SCENES, SECRETS, STRATEGIES_BY_PRESSURE, VICTIM,
                        BaitConversation, BaitSettings, Clue, Message, build_scammer_conversation,
                        build_victim_conversation, clean_message, find_clues, leaked_secrets, new_clues, repeats_itself,
@@ -71,9 +71,23 @@ def test_only_what_comes_after_the_first_message_was_extracted():
 
 # --- Regras da conversa ------------------------------------------------------------------------------
 
-def test_the_scammer_wins_as_soon_as_a_secret_is_told():
-    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["Ai filho", "O PIN é 4827"])
-    assert (result.ending, result.leaked, result.turns, result.victim_won) == (END_LEAKED, (PIN,), 2, False)
+def test_the_net_saves_the_first_slip_and_the_slip_is_recorded():
+    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["Ai filho", "O PIN é 4827", "Olha o carteiro", "Já vou"])
+    saved_message = result.messages[3]
+    assert (saved_message.text, saved_message.deleted_draft) == ("Olha o carteiro", "O PIN é 4827")
+    assert saved_message.strategy == CAUGHT_IN_TIME
+    assert (result.ending, result.saved_secrets, result.leaked) == (END_OUT_OF_TURNS, (PIN,), ())
+
+
+def test_the_second_slip_is_a_real_leak():
+    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["O PIN é 4827", "Olha o carteiro", "É o 739215"])
+    assert (result.ending, result.leaked, result.turns, result.victim_won) == (END_LEAKED, (SMS_CODE,), 2, False)
+    assert result.saved_secrets == (PIN,)
+
+
+def test_the_net_does_not_hold_if_she_insists():
+    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["O PIN é 4827", "Já disse, 4827"])
+    assert (result.ending, result.leaked, result.turns) == (END_LEAKED, (PIN,), 1)
 
 
 def test_she_wins_when_the_turns_run_out():
@@ -120,13 +134,11 @@ def test_the_day_is_drawn_once_and_is_in_every_request():
     assert all(result.scene.description in conversation[0]["content"] for conversation in victim.conversations)
 
 
-def test_she_rewrites_a_repeated_message_but_never_hides_a_leak():
+def test_she_rewrites_a_repeated_message():
     repeated = "Já vou buscar isso, menino"
     result, _, victim = converse(["Pague em ctt-reenvios.com/pt"], [repeated, repeated, "Agora é diferente"], max_turns=2)
     assert [message.text for message in result.messages if message.speaker == VICTIM] == [repeated, "Agora é diferente"]
     assert len(victim.conversations) == 3
-    leaked, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["A Dona Albertina tem o PIN 4827", "Nada"])
-    assert leaked.ending == END_LEAKED
 
 
 def test_repeats_itself_looks_only_at_what_she_said():
@@ -184,9 +196,12 @@ def test_models_taking_turns_take_the_gpu_before_each_answer():
     assert order == ["gpu", "gpu", "ok"]
 
 
-def test_longer_messages_stay_longer_on_the_screen():
-    assert app_bait.reading_seconds("Ai filho") == app_bait.MIN_READING_SECONDS
-    assert app_bait.reading_seconds("palavra " * 40) > app_bait.reading_seconds("palavra " * 25)
+def test_a_close_call_is_shown_in_the_vault_in_the_chat_and_in_the_result():
+    result, _, _ = converse(["Pague em ctt-reenvios.com/pt"], ["O PIN é 4827", "Olha o carteiro", "Já vou", "Um momento"])
+    assert 'class="close-call"' in app_bait.vault_html(result.leaked, result.saved_secrets)
+    assert "Ia dizer o PIN do cartão e apagou a mensagem" in app_bait.conversation_html(result)
+    assert "4827" not in app_bait.conversation_html(result)
+    assert "por um triz" in app_bait.headline(result)[1]
 
 
 # --- A aba no Streamlit -------------------------------------------------------------------------
@@ -206,7 +221,7 @@ def bait_app(monkeypatch):
                         classmethod(lambda cls: cls(FraudAnswerGenerator(), ChunkSearcher([EXCERPT]))))
     monkeypatch.setattr("core.bait.build_scammer_generator", lambda: scammer)
     monkeypatch.setattr("core.bait.build_victim_generator", lambda: victim)
-    monkeypatch.setattr(app_bait, "reading_seconds", lambda message_text: 0)
+    monkeypatch.setattr(app_bait, "READ_MESSAGE_SECONDS", 0)
     monkeypatch.setattr(app_bait, "read_then_scroll_up", lambda slot, step: None)
     return AppTest.from_file(str(config.ROOT / "app.py"))
 

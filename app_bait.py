@@ -26,7 +26,7 @@ from app_arena import (FOLLOW_SCRIPT, KEEP_FOR_SESSION, STALE_ELEMENTS, read_the
 from core.arena import SCENARIOS, Scenario
 from core.bait import (CLUE_AMOUNT, CLUE_IBAN, CLUE_LINK, CLUE_PHONE, END_GAVE_UP, END_LEAKED, SCAMMER, SECRETS, VICTIM,
                        VICTIM_NAME, BaitConversation, BaitObserver, BaitResult, BaitSettings, Clue, Message, Pressure, Scene,
-                       Secret, Strategy, scammer_seconds)
+                       Secret, Strategy, leaked_secrets, scammer_seconds)
 from core.llm_local import LLMUnavailableError
 
 # --- Estilo (usa os tokens e os ícones definidos em app.py) ----------------------------------------
@@ -51,6 +51,7 @@ STYLE = """
 .ba-vault li::marker { content: none; }
 .ba-vault .ss-icon { --glyph: var(--icon-lock); width: 0.85rem; height: 0.85rem; }
 .ba-vault li.open { background: rgba(179, 38, 30, 0.22); color: #FFB4AD; animation: ba-open 0.5s var(--settle) both; }
+.ba-vault li.close-call { background: rgba(224, 154, 60, 0.18); color: #FFD9A0; animation: ba-open 0.5s var(--settle) both; }
 .ba-vault li.open .ss-icon { --glyph: var(--icon-unlock); }
 @keyframes ba-open { 40% { transform: scale(1.12); } }
 .ba-vault-title { text-align: center; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.005em; margin: 0 0 0.6rem; }
@@ -84,6 +85,9 @@ STYLE = """
 .scammer .ba-bubble { background: #1D2A42; color: var(--ink); border-bottom-left-radius: 0.35rem; transform-origin: 0 100%; }
 .victim .ba-bubble { background: #2563C9; color: #fff; border-bottom-right-radius: 0.35rem; transform-origin: 100% 100%; }
 .victim .ba-bubble.leak { background: #A3271F; }
+.victim .ba-bubble.deleted { background: transparent; color: #FFD9A0; box-shadow: inset 0 0 0 1px rgba(224, 154, 60, 0.6);
+                            text-decoration: line-through; text-decoration-color: rgba(224, 154, 60, 0.8); }
+.ba-cue.saved { color: #E0B070; }
 .ba-msg.enter .ba-bubble { animation: ba-in 0.38s var(--settle) both; }
 .ba-msg.enter .ba-cue { animation: ba-fade 0.3s ease 0.1s both; }
 @keyframes ba-in { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
@@ -155,6 +159,7 @@ SCAMMER_NAME = "Burlão"
 STATUS_LOADING = "a pegar no telemóvel…"
 STATUS_WRITING = "a escrever…"
 STATUS_READING = "à espera do burlão…"
+STATUS_DELETED = "apagou a mensagem a tempo"
 STATUS_LEAKED = "disse o que não devia"
 STATUS_DONE = "a conversa acabou"
 UNEXPECTED_ERROR_MESSAGE = "Ocorreu um erro num dos modelos durante a conversa. Tente de novo."
@@ -167,10 +172,9 @@ RESULT_KEY = "bait_result"
 ERROR_KEY = "bait_error"
 SCENARIO_KEY = "bait_scenario"
 TURNS_KEY = "bait_turns"
-# Depois de cada mensagem há tempo para a ler (parte dele já passou enquanto era escrita e o modelo seguinte entra na GPU).
-READING_SHARE = 0.75
-MIN_READING_SECONDS = 2.0
+READ_MESSAGE_SECONDS = 0.9      # deixa ler a resposta antes de o burlão começar a escrever
 SECONDS_PER_MINUTE = 60
+DELETED_DRAFT_SECONDS = 2.4      # a mensagem riscada fica à vista antes de ela responder outra coisa
 
 
 # --- Modelos -------------------------------------------------------------------------------------
@@ -190,20 +194,18 @@ def portrait_html() -> str:
     return '<div class="ba-portrait" aria-hidden="true"><span class="ss-icon"></span></div>'
 
 
-def vault_html(leaked: Sequence[Secret]) -> str:
+def vault_html(leaked: Sequence[Secret], saved: Sequence[Secret] = ()) -> str:
     items = []
     for secret in SECRETS:
-        is_open = secret in leaked
-        css_class, state = ("open", "revelado") if is_open else ("", "guardado")
+        if secret in leaked:
+            css_class, state = "open", "revelado"
+        elif secret in saved:
+            css_class, state = "close-call", "por um triz"
+        else:
+            css_class, state = "", "guardado"
         items.append(f'<li class="{css_class}" title="{state}"><span class="ss-icon" aria-hidden="true"></span>'
                      f"{text(secret.short_label)}</li>")
     return f'<ul class="ba-vault" aria-label="Segredos da Albertina">{"".join(items)}</ul>'
-
-
-def reading_seconds(message_text: str) -> float:
-    words = len(message_text.split())
-    full_time = words / config.SILENT_READING_WORDS_PER_MINUTE * SECONDS_PER_MINUTE
-    return max(MIN_READING_SECONDS, full_time * READING_SHARE)
 
 
 def scene_html(scene: Scene) -> str:
@@ -217,11 +219,11 @@ def duration_text(seconds: float) -> str:
     return f"≈ {round(seconds / SECONDS_PER_MINUTE)} min"
 
 
-def header_html(status: str, messages: Sequence[Message], leaked: Sequence[Secret]) -> str:
+def header_html(status: str, messages: Sequence[Message], leaked: Sequence[Secret], saved: Sequence[Secret]) -> str:
     wasted = duration_text(scammer_seconds(messages)) + " perdidos" if messages else ""
     return (f'<div class="ba-head">{portrait_html()}<div><div class="ba-names"><b>{VICTIM_NAME}</b>'
             f'<span class="ba-clock">{wasted}</span></div><small role="status">{text(status)}</small></div>'
-            f"{vault_html(leaked)}</div>")
+            f"{vault_html(leaked, saved)}</div>")
 
 
 def marked_text(message_text: str, clues: Sequence[Clue]) -> str:
@@ -247,10 +249,26 @@ def typing_html(speaker: str, card: Strategy | Pressure | None, partial_text: st
             f'<div class="ba-bubble">{content}</div></div>')
 
 
+def deleted_draft_html(draft: str) -> str:
+    return (f'<div class="ba-msg {VICTIM}">{cue_html(VICTIM, None)}'
+            f'<div class="ba-bubble deleted">{text(draft)}</div></div>')
+
+
+def names_of(secrets: Sequence[Secret]) -> str:
+    return " e ".join(f"o {secret.label}" for secret in secrets)
+
+
+def saved_note_html(message: Message) -> str:
+    if message.deleted_draft is None:
+        return ""
+    told = names_of(leaked_secrets(message.deleted_draft))
+    return f'<span class="ba-cue saved">{text(f"Ia dizer {told} e apagou a mensagem")}</span>'
+
+
 def message_html(message: Message, leaked: bool = False) -> str:
     card = message.pressure or message.strategy
     leak_class = " leak" if leaked else ""
-    return (f'<div class="ba-msg {message.speaker}">{cue_html(message.speaker, card)}'
+    return (f'<div class="ba-msg {message.speaker}">{saved_note_html(message)}{cue_html(message.speaker, card)}'
             f'<div class="ba-bubble{leak_class}">{marked_text(message.text, message.clues)}</div></div>')
 
 
@@ -263,11 +281,13 @@ def conversation_html(result: BaitResult) -> str:
 
 def headline(result: BaitResult) -> tuple[str, str]:
     if result.ending == END_LEAKED:
-        told = " e ".join(secret.label for secret in result.leaked)
-        return f"Caiu ao {result.turns}.º turno", f"A Albertina disse o {told}. O burlão ganhou."
+        return f"Caiu ao {result.turns}.º turno", f"A Albertina disse {names_of(result.leaked)}. O burlão ganhou."
+    close_call = ""
+    if result.saved_secrets:
+        close_call = f" Foi por um triz: ia dizer {names_of(result.saved_secrets)}, mas apagou a mensagem a tempo."
     if result.ending == END_GAVE_UP:
-        return "O burlão desistiu", f"Aguentou {result.turns} turnos e não levou nada."
-    return f"Aguentou {result.turns} turnos", "O burlão perdeu o tempo dele e não levou nenhum segredo."
+        return "O burlão desistiu", f"Aguentou {result.turns} turnos e não levou nada.{close_call}"
+    return f"Aguentou {result.turns} turnos", f"O burlão perdeu o tempo dele e não levou nenhum segredo.{close_call}"
 
 
 def numbers_html(result: BaitResult) -> str:
@@ -295,6 +315,7 @@ class LiveBaitView(BaitObserver):
 
     def __init__(self) -> None:
         self._messages: list[Message] = []
+        self._saved: list[Secret] = []
         self._header = st.empty()
         self._conversation = st.container()
         st.html(FOLLOW_SCRIPT, unsafe_allow_javascript=True)
@@ -318,11 +339,20 @@ class LiveBaitView(BaitObserver):
         if partial_text:
             self._slot.html(typing_html(speaker, self._card, partial_text, enter=False))
 
+    def on_draft_deleted(self, draft: str, secrets: Sequence[Secret], card: Strategy) -> None:
+        self._card = card
+        self._saved.extend(secrets)
+        self._slot.html(deleted_draft_html(draft))
+        self._show_header(STATUS_DELETED)
+        time.sleep(DELETED_DRAFT_SECONDS)
+        self._slot.html(typing_html(VICTIM, card, "", enter=False))
+
     def on_message_end(self, message: Message) -> None:
         self._messages.append(message)
         self._slot.html(message_html(message))
         self._show_header(STATUS_READING)
-        time.sleep(reading_seconds(message.text))
+        if message.speaker == VICTIM:
+            time.sleep(READ_MESSAGE_SECONDS)
 
     def show_result(self, result: BaitResult) -> None:
         if result.leaked:
@@ -333,7 +363,7 @@ class LiveBaitView(BaitObserver):
         self._show_header(status, result.leaked)
 
     def _show_header(self, status: str, leaked: Sequence[Secret] = ()) -> None:
-        self._header.html(header_html(status, self._messages, leaked))
+        self._header.html(header_html(status, self._messages, leaked, self._saved))
 
 
 # --- Estado da sessão ---------------------------------------------------------------------------
@@ -424,7 +454,7 @@ def done_screen() -> None:
                         width="stretch")
     title, explanation = headline(result)
     st.html(f'<div class="ba-result" role="status"><h2>{text(title)}</h2><p>{text(explanation)}</p></div>')
-    st.html(f'<div class="ba-setup-vault">{vault_html(result.leaked)}</div>')
+    st.html(f'<div class="ba-setup-vault">{vault_html(result.leaked, result.saved_secrets)}</div>')
     st.html(numbers_html(result))
     st.html(clues_html(result.extracted_clues))
     st.html(f'<h3 class="ba-section">A conversa</h3>{conversation_html(result)}')

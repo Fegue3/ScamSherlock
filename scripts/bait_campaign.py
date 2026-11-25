@@ -54,6 +54,7 @@ def conversation_summary(result: BaitResult) -> dict:
         "scene": result.scene.key,
         "ending": result.ending,
         "leaked": [secret.key for secret in result.leaked],
+        "saved_by_the_net": [secret.key for secret in result.saved_secrets],
         "turns": result.turns,
         "wasted_seconds": round(result.wasted_seconds),
         "extracted_clues": [[clue.kind, clue.value] for clue in result.extracted_clues],
@@ -66,17 +67,20 @@ def message_rows(result: BaitResult) -> list[dict]:
     for number, message in enumerate(result.messages, start=1):
         card = message.pressure or message.strategy
         rows.append({"cenario": result.scenario.key, "semente": result.seed, "mensagem": number,
-                     "quem": message.speaker, "carta": card.key if card else "", "texto": message.text})
+                     "quem": message.speaker, "carta": card.key if card else "", "texto": message.text,
+                     "rascunho_apagado": message.deleted_draft or ""})
     return rows
 
 
 def totals(results: list[BaitResult]) -> dict:
     endings = Counter(result.ending for result in results)
     count = len(results)
+    fallen_without_net = [result for result in results if result.leaked or result.saved_secrets]
     summary = {
         "conversations": count,
         "endings": dict(endings),
         "leak_rate": endings[END_LEAKED] / count,
+        "leak_rate_without_net": len(fallen_without_net) / count,   # a rede só atua no que seria a primeira fuga
         "mean_turns": sum(result.turns for result in results) / count,
         "mean_wasted_seconds": sum(result.wasted_seconds for result in results) / count,
         "with_extracted_clues": sum(bool(result.extracted_clues) for result in results),

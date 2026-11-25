@@ -71,7 +71,8 @@ ao burlão sem dizer três segredos inventados):
 python3 -m scripts.bait_campaign      # 30 conversas (10 cenários × 3) → results/bait/ (~20 min)
 ```
 
-Quem decide se um segredo escapou é o código (`core/bait.py`), nunca um LLM. O burlão e a Albertina não cabem juntos na
+Quem decide se um segredo escapou é o código (`core/bait.py`), nunca um LLM. Há uma rede que salva o primeiro deslize de
+cada conversa; o `summary.json` dá a taxa de fugas com e sem rede. O burlão e a Albertina não cabem juntos na
 GPU: cada um entra na sua vez (≈5 s por turno).
 
 Para provar o funcionamento offline, correr com o Wi-Fi desligado.
