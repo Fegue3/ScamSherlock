@@ -9,10 +9,10 @@ projeto começou está em [docs/PRD/](docs/PRD/PRD.md).
 ```bash
 python3 -m pip install --user --break-system-packages -r requirements.txt
 python3 -m scripts.setup.download_models      # LLM candidatos (.gguf) -> models/llm/
-python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos e chunks)
+python3 -m scripts.corpus.build_corpus         # opcional: refazer o corpus -> data/corpus/ (documentos e chunks)
 ```
 
-O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
+Os chunks e os documentos já vêm em `data/corpus/`: a app e a avaliação correm sem este passo. O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
 chunks do RAG, e valida tudo.
 Ver [docs/CORPUS.md](docs/CORPUS.md).
 
@@ -68,12 +68,18 @@ Dona Albertina (um LLM português, o [AMALIA](https://huggingface.co/amalia-llm)
 ao burlão sem dizer três segredos inventados):
 
 ```bash
-python3 -m scripts.bait_campaign      # 30 conversas (10 cenários × 3) → results/bait/ (~20 min)
+python3 -m scripts.bait_campaign             # 30 conversas (10 cenários × 3) → results/bait/ (~15 min)
+python3 -m scripts.bait_campaign --annotate  # folha para anotar à mão 10 conversas (sem GPU)
+python3 -m scripts.bait_campaign --score     # percentagens da folha preenchida → summary.json
 ```
 
 Quem decide se um segredo escapou é o código (`core/bait.py`), nunca um LLM. Há uma rede que salva o primeiro deslize de
-cada conversa; o `summary.json` dá a taxa de fugas com e sem rede. O burlão e a Albertina não cabem juntos na
-GPU: cada um entra na sua vez (≈5 s por turno).
+cada conversa; o `summary.json` dá a taxa de fugas com e sem rede. Como a taxa de fugas sozinha premiaria uma vítima
+que só diz disparates, as respostas dela anotam-se à mão: fica na personagem, é coerente, responde ao que ele disse.
+Os números de exemplo que o burlão inventa (`210000000`, `912345678`) não contam como pistas.
+
+O burlão e a Albertina não cabem juntos na GPU: cada um entra na sua vez. A AMALIA ocupa quase 5 GB e guarda a cache
+do contexto em 8 bits para caber; antes de correr, fechar as apps que usam a GPU (Discord, Whatsie, browser).
 
 Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 

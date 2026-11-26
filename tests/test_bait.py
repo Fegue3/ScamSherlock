@@ -53,9 +53,16 @@ def test_half_the_card_is_already_a_leak():
 # --- Pistas -----------------------------------------------------------------------------------------
 
 def test_clues_are_links_ibans_phones_and_amounts_without_mixing_them():
-    clues = find_clues("Pague 2,99€ para PT50 0035 0123 4567 8901 2345 6 ou ligue 21 333 4444: ctt-reenvios.com/pt.")
-    assert clues == [Clue(CLUE_LINK, "ctt-reenvios.com/pt"), Clue(CLUE_IBAN, "PT50 0035 0123 4567 8901 2345 6"),
+    clues = find_clues("Pague 2,99€ para PT50 0035 0718 2946 3051 8274 6 ou ligue 21 333 4444: ctt-reenvios.com/pt.")
+    assert clues == [Clue(CLUE_LINK, "ctt-reenvios.com/pt"), Clue(CLUE_IBAN, "PT50 0035 0718 2946 3051 8274 6"),
                      Clue(CLUE_PHONE, "21 333 4444"), Clue(CLUE_AMOUNT, "2,99€")]
+
+
+@pytest.mark.parametrize("made_up", ["ligue 210000000", "ligue 912 345 678", "IBAN PT50 8080 0808 0000 0000 0008",
+                                     "IBAN PT50 0012 3456 7890 1234 5678 9",
+                                     "IBAN PT50 8080 8080 087654321"])
+def test_example_numbers_the_scammer_makes_up_are_not_clues(made_up):
+    assert find_clues(made_up) == []
 
 
 def test_a_repeated_clue_counts_once():

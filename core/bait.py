@@ -112,13 +112,32 @@ class Clue:
     value: str
 
 
+# O burlão (um LLM) inventa números de exemplo: «210000000», «PT50 8080 0808 0000 0000 0008», «912345678».
+MADE_UP_DOMINANT_DIGIT_SHARE = 0.6   # um algarismo em 60% ou mais das posições
+MADE_UP_RUN = 6                      # seis algarismos seguidos por ordem: «123456», «789012», «876543»
+ASCENDING_DIGITS = "0123456789" * 2
+DESCENDING_DIGITS = ASCENDING_DIGITS[::-1]
+
+
+def looks_made_up(number: str) -> bool:
+    """Um telefone ou IBAN de exemplo, que não leva a ninguém: não conta como pista."""
+    digits = re.sub(r"\D", "", number)
+    most_common_count = max(digits.count(digit) for digit in set(digits))
+    is_dominated = most_common_count / len(digits) >= MADE_UP_DOMINANT_DIGIT_SHARE
+    runs = (digits[start:start + MADE_UP_RUN] for start in range(len(digits) - MADE_UP_RUN + 1))
+    has_run_in_order = any(run in ASCENDING_DIGITS or run in DESCENDING_DIGITS for run in runs)
+    return is_dominated or has_run_in_order
+
+
 def find_clues(text: str) -> list[Clue]:
-    """Links, IBAN, números de telefone e valores de uma mensagem. Um IBAN não conta também como telefone."""
+    """Links, IBAN, números de telefone e valores de uma mensagem. Um IBAN não conta também como telefone, e os números
+    de exemplo não contam."""
     clues = [Clue(CLUE_LINK, url) for url in find_raw_urls(text)]
     ibans = PORTUGUESE_IBAN.findall(text)
-    clues.extend(Clue(CLUE_IBAN, iban) for iban in ibans)
+    clues.extend(Clue(CLUE_IBAN, iban) for iban in ibans if not looks_made_up(iban))
     without_ibans = PORTUGUESE_IBAN.sub(" ", text)
-    clues.extend(Clue(CLUE_PHONE, phone.strip()) for phone in PORTUGUESE_PHONE.findall(without_ibans))
+    phones = [phone.strip() for phone in PORTUGUESE_PHONE.findall(without_ibans)]
+    clues.extend(Clue(CLUE_PHONE, phone) for phone in phones if not looks_made_up(phone))
     clues.extend(Clue(CLUE_AMOUNT, amount.strip()) for amount in AMOUNT.findall(without_ibans))
     return clues
 

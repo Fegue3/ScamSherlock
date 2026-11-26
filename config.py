@@ -115,6 +115,8 @@ class GenerationSettings:
     batch_tokens: int
     max_output_tokens: int
     temperature: float
+    # A cache do contexto em 8 bits em vez de 16: metade da memória, quase sem diferença no texto.
+    eight_bit_context_cache: bool = False
 
 
 ANALYSIS_GENERATION = GenerationSettings(
@@ -160,6 +162,7 @@ BAIT_VICTIM_GENERATION = GenerationSettings(
     batch_tokens=256,
     max_output_tokens=120,
     temperature=0.6,
+    eight_bit_context_cache=True,  # com 16 bits (504 MB) não cabia com o ambiente de trabalho e o VS Code abertos
 )
 BAIT_MESSAGE_MAX_CHARS = 280
 BAIT_REMEMBERED_MESSAGES = 16    # mensagens anteriores que cada um relê (o resto não cabe no contexto)

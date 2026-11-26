@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from llama_cpp import Llama
+from llama_cpp import GGML_TYPE_F16, GGML_TYPE_Q8_0, Llama
 from llama_cpp.llama_chat_format import Jinja2ChatFormatter
 
 import config
@@ -79,14 +79,6 @@ class LlamaCppGenerator(TextGenerator):
         self._settings = settings
         self._model = None
 
-    @property
-    def name(self) -> str:
-        return self._model_path.name
-
-    @property
-    def is_loaded(self) -> bool:
-        return self._model is not None
-
     def generate(self, messages: list[ChatMessage]) -> str:
         model = self._model_without_history()
         request = self._build_request(messages)
@@ -132,12 +124,16 @@ class LlamaCppGenerator(TextGenerator):
 
     def _load_model(self) -> Llama:
         ensure_model_file_exists(self._model_path)
+        cache_type = GGML_TYPE_Q8_0 if self._settings.eight_bit_context_cache else GGML_TYPE_F16
         try:
             model = Llama(
                 model_path=str(self._model_path),
                 n_ctx=self._settings.context_window_tokens,
                 n_batch=self._settings.batch_tokens,
                 n_gpu_layers=config.LLM_GPU_LAYERS,
+                flash_attn=self._settings.eight_bit_context_cache,   # o llama.cpp só guarda a cache em 8 bits assim
+                type_k=cache_type,
+                type_v=cache_type,
                 seed=config.SEED,
                 verbose=False,
             )
