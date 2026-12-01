@@ -86,7 +86,8 @@ O corpus e a sua construção estão descritos em [docs/CORPUS.md](docs/CORPUS.m
 
 ## Resultados
 
-Em 118 SMS reais (78 burlas, 40 legítimas), com o mesmo modelo, com e sem RAG:
+Em 118 SMS reais (78 burlas, 40 legítimas), com o mesmo modelo, com e sem RAG. O texto das SMS foi transcrito das
+capturas por um LLM (Claude); a classificação de cada uma como burla ou legítima foi feita à mão pelo autor.
 
 | | Burlas apanhadas | Legítimas aceites | Inconclusivas |
 |---|:---:|:---:|:---:|

@@ -7,7 +7,7 @@ Passos (cada um salta o que já está feito ou reescreve as suas saídas, por is
     4. validação dos dois ficheiros
 
 Com os ficheiros de 1 já em disco, nada acede à Internet.
-As SMS de teste não saem daqui: estão em data/ptpt_sms.csv, transcritas à mão.
+As SMS de teste não saem daqui: estão em data/ptpt_sms.csv, transcritas por um LLM e rotuladas à mão.
 
 Uso:
     python3 -m scripts.corpus.build_corpus

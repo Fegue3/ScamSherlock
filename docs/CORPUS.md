@@ -6,7 +6,7 @@ O ScamSherlock analisa uma SMS com um **LLM local + RAG**. O corpus é a bibliot
 |---|---|---|
 | `documents.jsonl` (76) → `chunks.jsonl` (277) | alertas e guias oficiais, limpos e cortados em excertos | a «biblioteca» que o RAG pesquisa e o LLM cita |
 
-As SMS de teste não fazem parte do corpus: estão em `data/ptpt_sms.csv`, transcritas à mão (ver o README e o PRD §5).
+As SMS de teste não fazem parte do corpus: estão em `data/ptpt_sms.csv`. O texto foi transcrito das capturas por um LLM (Claude); o rótulo de cada SMS (fraude, legítima…) foi dado à mão pelo autor.
 Não há classificador treinado: as SMS não são dados de treino.
 
 ```bash
@@ -68,7 +68,7 @@ A ingestão antiga gerava 71 documentos com estes problemas, agora resolvidos em
 
 ## Limitações e lacunas
 
-- **SMS de teste dos CTT:** as 24 de teste foram transcritas à mão das capturas publicadas nos alertas (até 15/11/2026 eram lidas por um modelo de visão local, sem conferência; a comparação com as imagens encontrou 4 erros, um deles uma SMS reduzida ao link). São todas de entregas e só 4 são legítimas.
+- **SMS de teste dos CTT:** as 24 de teste foram transcritas por um LLM (Claude) das capturas publicadas nos alertas e rotuladas à mão pelo autor (até 15/11/2026 eram lidas por um modelo de visão local, sem conferência; a comparação com as imagens encontrou 4 erros, um deles uma SMS reduzida ao link). São todas de entregas e só 4 são legítimas.
 - **Corpus:** nenhum documento sobre burlas em plataformas de compra e venda nem sobre falso apoio técnico. Só 1–2 sobre burla familiar, emprego (ambos DECO, licença restrita), serviços públicos digitais, Segurança Social, energia e portagens. Para estes casos o sistema tem de dizer «inconclusivo».
 - **Fontes a avaliar** (nada descarregado; confirmar URL e condições de reutilização antes): Polícia Judiciária, PSP/GNR, Portal do Cliente Bancário (Banco de Portugal), CNCS, Segurança Social, SNS 24, IEFP, centros de ajuda OLX/Vinted, Microsoft (burlas de suporte técnico). Para acrescentar: manifesto → `build_corpus`.
 - **Segurança:** SMS e documentos são dados não fiáveis; nenhum link é seguido. A construção corre com a rede bloqueada (verificado por teste).

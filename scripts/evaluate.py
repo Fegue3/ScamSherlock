@@ -10,7 +10,7 @@ Reproduzível: seed fixa em cada pedido ao LLM, temperatura e top-k do `config`;
 impressão digital (SHA-256) dos dados e do modelo, o commit do git e as versões das bibliotecas.
 Correr de novo com os mesmos dados e o mesmo modelo dá os mesmos números.
 
-Conjunto: `data/ptpt_sms.csv`, SMS reais transcritas à mão. As dos alertas CTT são só as de teste: as de
+Conjunto: `data/ptpt_sms.csv`, SMS reais transcritas por um LLM e rotuladas à mão. As dos alertas CTT são só as de teste: as de
 desenvolvimento, onde se afinou o prompt, ficaram de fora (afinar e medir nas mesmas SMS inflacionaria os resultados).
 
 Saídas (em `results/<nome>/`):

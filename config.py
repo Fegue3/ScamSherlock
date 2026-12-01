@@ -27,8 +27,9 @@ SOURCES_MANIFEST_PATH = DATA_DIR / "sources_manifest.json"  # entregue no ZIP
 CORPUS_RAW_DIR = CORPUS_DIR / "raw"                          # HTML/PDF descarregados (nunca alterados)
 CORPUS_DOCUMENTS_PATH = CORPUS_DIR / "documents.jsonl"       # um documento limpo por linha
 CHUNKS_PATH = CORPUS_DIR / "chunks.jsonl"                    # excertos que o RAG pesquisa e cita
-# Conjunto de teste (scripts/evaluate.py): SMS reais transcritas à mão das capturas em ../Fotos-Scam/ (fora do git),
-# as dos alertas CTT (com o alerta de origem em `source_alert`) e as recebidas em 5 telemóveis. Rótulo dado à mão;
+# Conjunto de teste (scripts/evaluate.py): SMS reais, transcritas por um LLM (Claude) das capturas em ../Fotos-Scam/
+# (fora do git): as dos alertas CTT (com o alerta de origem em `source_alert`) e as recebidas em 5 telemóveis. O rótulo
+# de cada SMS (fraude, legítima…) foi dado à mão pelo autor, nunca pelo LLM;
 # nomes e números dos destinatários anonimizados.
 PTPT_SMS_PATH = DATA_DIR / "ptpt_sms.csv"
 CORPUS_FETCH_TIMEOUT_SECONDS = 30
