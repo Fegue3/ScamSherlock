@@ -2,7 +2,11 @@
 models/
 data/raw/
 data/processed/
-data/corpus/
+# Do corpus só vai o que o RAG lê (556 KB): sem ele, a app e a avaliação não arrancam sem Internet.
+# As fontes descarregadas (raw/) ficam de fora.
+data/corpus/*
+!data/corpus/chunks.jsonl
+!data/corpus/documents.jsonl
 data/external/
 
 # Python

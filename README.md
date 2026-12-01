@@ -9,10 +9,10 @@ projeto começou está em [docs/PRD/](docs/PRD/PRD.md).
 ```bash
 python3 -m pip install --user --break-system-packages -r requirements.txt
 python3 -m scripts.setup.download_models      # LLM candidatos (.gguf) -> models/llm/
-python3 -m scripts.corpus.build_corpus         # corpus -> data/corpus/ (documentos e chunks)
+python3 -m scripts.corpus.build_corpus         # opcional: refazer o corpus -> data/corpus/ (documentos e chunks)
 ```
 
-O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
+Os chunks e os documentos já vêm em `data/corpus/`: a app e a avaliação correm sem este passo. O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
 chunks do RAG, e valida tudo.
 Ver [docs/CORPUS.md](docs/CORPUS.md).
 
@@ -77,5 +77,5 @@ Para provar o funcionamento offline, correr com o Wi-Fi desligado.
 - `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM),
   `evaluate.py` (avaliação), `arena_tournament.py` (torneios da arena).
   Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
-- `data/sources_manifest.json`: versionado; `models/`, `data/corpus/`:
+- `data/sources_manifest.json` e `data/corpus/{chunks,documents}.jsonl`: versionados; `models/` e `data/corpus/raw/`:
   **não entregar** (excluídos pelo `.gitignore`)
