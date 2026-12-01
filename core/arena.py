@@ -332,7 +332,7 @@ def build_arena(searcher: ChunkSearcher) -> ArenaModels:
     attacker_spec = config.LLM_MODELS[config.ARENA_ATTACKER_LLM_NAME]
     defender_spec = config.LLM_MODELS[config.ARENA_DEFENDER_LLM_NAME]
     attacker_generator = LlamaCppGenerator(attacker_spec.path, config.ARENA_ATTACKER_GENERATION)
-    defender_generator = LlamaCppGenerator(defender_spec.path)
+    defender_generator = LlamaCppGenerator(defender_spec.path, config.ARENA_DEFENDER_GENERATION)
     defender = SmsAnalyser(defender_generator, searcher)
     duel = Duel(Attacker(attacker_generator), defender)
     arena = ArenaModels(duel, [attacker_generator, defender_generator])

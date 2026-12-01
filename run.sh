@@ -14,9 +14,6 @@ PYTHON="${PYTHON:-python3}"
 MIN_PYTHON_MINOR=11            # numpy 2.3 e scikit-learn 1.9 pedem Python ≥ 3.11
 MIN_FREE_DISK_GB=10            # os três modelos ocupam ~9 GB
 NEWEST_GCC_FOR_CUDA=13         # o CUDA 12 não aceita gcc mais recente como compilador do anfitrião
-APP_PORT=8501
-APP_URL="http://localhost:${APP_PORT}"
-APP_READY_TIMEOUT_SECONDS=120
 LOG_DIR=".run_logs"
 TOTAL_STEPS=5
 
@@ -74,6 +71,10 @@ python_minor=$(python_run -c 'import sys; print(sys.version_info.minor if sys.ve
 (( python_minor >= MIN_PYTHON_MINOR )) || fail "É preciso Python ≥ 3.$MIN_PYTHON_MINOR (tens $(python_run -V))."
 ok "$(python_run -V)"
 python_run -m pip --version >/dev/null 2>&1 || fail "Falta o pip: sudo apt install python3-pip"
+# Dois ScamSherlock abertos não cabem juntos na GPU: o segundo falha ao carregar o modelo.
+if pgrep -f "streamlit run app.py" >/dev/null; then
+    fail "O ScamSherlock já está aberto noutro terminal. Fecha-o (Ctrl+C) antes de o abrir outra vez."
+fi
 
 free_disk_gb=$(df -Pk . | awk 'NR == 2 { print int($4 / 1024 / 1024) }')
 if (( free_disk_gb < MIN_FREE_DISK_GB )); then
@@ -146,21 +147,6 @@ info "$(tail -n 1 "$LOG_DIR/pytest.log")"
 
 # --- 5. Interface ----------------------------------------------------------------------------------------------------
 step "Abrir a interface"
-info "Preparado em $((SECONDS - SCRIPT_START)) s. A interface abre em $APP_URL (Ctrl+C para sair)."
+info "Preparado em $((SECONDS - SCRIPT_START)) s. Ctrl+C para sair."
 info "A 1.ª análise demora mais: o LLM está a ser carregado para a memória."
-
-# Abre o browser quando o servidor responder (sem o --server.headless o Streamlit pede um email na 1.ª vez).
-(
-    for _ in $(seq "$APP_READY_TIMEOUT_SECONDS"); do
-        if curl -fs "$APP_URL/_stcore/health" >/dev/null 2>&1; then
-            ok "Pronto: $APP_URL"
-            for opener in xdg-open open; do
-                command -v "$opener" >/dev/null && { "$opener" "$APP_URL" >/dev/null 2>&1 & break; }
-            done
-            exit 0
-        fi
-        sleep 1
-    done
-) &
-
-exec "$PYTHON" -m streamlit run app.py --server.headless true --server.port "$APP_PORT"
+exec "$PYTHON" -m streamlit run app.py

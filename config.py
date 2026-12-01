@@ -111,6 +111,8 @@ class GenerationSettings:
     batch_tokens: int
     max_output_tokens: int
     temperature: float
+    # A cache do contexto em 8 bits em vez de 16: metade da memória, quase sem diferença no texto.
+    eight_bit_context_cache: bool = False
 
 
 ANALYSIS_GENERATION = GenerationSettings(
@@ -122,14 +124,24 @@ ANALYSIS_GENERATION = GenerationSettings(
 
 # --- Arena: atacante (LLM abliterated) vs. defensor (ScamSherlock) -------------------------------
 # O defensor da arena é o mesmo pipeline (RAG + prompt), com um LLM mais pequeno: o 7B não cabe na GPU ao lado
-# do atacante. Medido numa RTX 3060 de 6 GB: atacante ≈ 3,1 GB + defensor ≈ 2,5 GB.
+# do atacante. Os dois juntos têm de deixar folga para o ambiente de trabalho (≈0,7 GB com o browser e o VS Code), numa
+# GPU de 6 GB que só deixa usar 5,8 GB. Medido numa RTX 3060: atacante 2,6 GB + defensor 2,1 GB (antes, com lotes de
+# 256/512 e cache em 16 bits, 3,0 + 2,3 GB, e o defensor às vezes já não cabia).
 ARENA_ATTACKER_LLM_NAME = "gemma3-4b-abliterated"
 ARENA_DEFENDER_LLM_NAME = "qwen2.5-3b"
 ARENA_ATTACKER_GENERATION = GenerationSettings(
     context_window_tokens=2048,  # chega para as instruções e as últimas rondas; 4096 já não cabia na GPU
-    batch_tokens=256,            # o vocabulário do Gemma (262 mil tokens) torna cada lote caro em memória
+    batch_tokens=128,            # o vocabulário do Gemma (262 mil tokens) torna cada lote caro em memória
     max_output_tokens=160,       # uma SMS (≤ ARENA_SMS_MAX_CHARS) tem menos de 100 tokens
     temperature=0.9,             # o atacante deve variar o texto de ronda para ronda
+    eight_bit_context_cache=True,
+)
+# O defensor lê e decide como a análise; só o lote é mais pequeno, para caber ao lado do atacante.
+ARENA_DEFENDER_GENERATION = GenerationSettings(
+    context_window_tokens=LLM_CONTEXT_WINDOW_TOKENS,
+    batch_tokens=128,
+    max_output_tokens=LLM_MAX_OUTPUT_TOKENS,
+    temperature=LLM_TEMPERATURE,
 )
 # O atacante usa uma seed nova em cada ronda (SMS diferentes em cada duelo); o defensor mantém a SEED fixa, para dar
 # sempre o mesmo veredicto à mesma SMS. Cada duelo guarda a sua seed, para poder ser repetido.
