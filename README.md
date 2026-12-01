@@ -1,81 +1,115 @@
-# ScamSherlock
+# 🔎 ScamSherlock
 
-Sistema local de análise e explicação de possíveis fraudes por SMS em português,
-com um LLM local e RAG sobre alertas oficiais. Documentação: [Corpus](docs/CORPUS.md). O plano com que o
-projeto começou está em [docs/PRD/](docs/PRD/PRD.md).
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![Offline](https://img.shields.io/badge/execução-100%25%20offline-2563C9)
+![LLM](https://img.shields.io/badge/LLM-Qwen2.5--7B%20local-555)
+![Idioma](https://img.shields.io/badge/idioma-pt--PT-green)
 
-## 1. Configuração inicial
+O ScamSherlock diz se uma SMS é burla e explica porquê. Corre num LLM local que, antes de responder, lê alertas oficiais
+portugueses (CTT, Ministério Público, Banco de Portugal, Autoridade Tributária, DECO…). Cita esses alertas na explicação e não faz nenhum
+pedido à Internet.
+
+## Características
+
+- 🔒 **Totalmente local:** o modelo, a pesquisa e a interface correm no teu computador, sem APIs.
+- 📚 **Respostas com fontes:** cada veredicto cita os alertas oficiais em que se apoia (RAG).
+- 🇵🇹 **Feito para Portugal:** avaliado em 118 SMS reais recebidas em Portugal.
+- ⚔️ **Arena:** um LLM sem recusas escreve burlas novas e o ScamSherlock tenta apanhá-las.
+
+## Início rápido
 
 ```bash
-python3 -m pip install --user --break-system-packages -r requirements.txt
-python3 -m scripts.setup.download_models      # LLM candidatos (.gguf) -> models/llm/
-python3 -m scripts.corpus.build_corpus         # opcional: refazer o corpus -> data/corpus/ (documentos e chunks)
+git clone https://github.com/Fegue3/ScamSherlock.git
+cd ScamSherlock
+./run.sh
 ```
 
-Os chunks e os documentos já vêm em `data/corpus/`: a app e a avaliação correm sem este passo. O `build_corpus` descarrega as fontes (só o que ainda falta) e depois, offline, gera os documentos limpos e os
-chunks do RAG, e valida tudo.
-Ver [docs/CORPUS.md](docs/CORPUS.md).
+O `run.sh` faz tudo e mostra o progresso de cada passo:
+1. verifica os requisitos
+2. instala as dependências (com CUDA, se houver GPU NVIDIA)
+3. descarrega os modelos (~9 GB)
+4. corre os testes
+5. abre a interface em `http://localhost:8501`
 
-### LLM na GPU (NVIDIA)
+Só a 1.ª vez precisa de Internet. Correr de novo salta o que já está feito.
 
-Requer o CUDA toolkit (`sudo apt install nvidia-cuda-toolkit`). O CUDA 12.4 não aceita gcc > 13,
-por isso compila-se com o `g++-13`. `86` é a arquitetura da RTX 3060; ajustar à GPU usada.
+**Requisitos:** Linux, Python 3.11 ou mais recente, ~10 GB livres em disco. A GPU NVIDIA (6 GB ou mais) é opcional,
+mas sem ela cada análise demora bastante mais.
+
+<details>
+<summary>Instalação manual</summary>
+
+```bash
+pip install -r requirements.txt
+python3 -m scripts.setup.download_models qwen2.5-7b qwen2.5-3b gemma3-4b-abliterated
+streamlit run app.py
+```
+
+Para o LLM correr na GPU, o `llama-cpp-python` tem de ser compilado com CUDA (ajusta `86` à arquitetura da tua GPU; o
+`g++-13` só é preciso se o teu gcc for mais recente que o 13):
 
 ```bash
 CUDAHOSTCXX=/usr/bin/g++-13 \
 CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=86 -DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++-13" \
-python3 -m pip install --user --break-system-packages --force-reinstall --no-deps --no-cache-dir llama-cpp-python
+pip install --force-reinstall --no-deps --no-cache-dir llama-cpp-python==0.3.36
 ```
+</details>
 
-Variável opcional: `SCAMSHERLOCK_LLM=qwen3.5-4b` escolhe o modelo (por defeito `qwen2.5-7b`, escolhido pela avaliação; ver `config.LLM_MODELS`).
-Sem GPU NVIDIA, o `llama-cpp-python` compila só para CPU e corre lá automaticamente.
+## Utilização
 
-Comparar os modelos: `python3 -m scripts.llm.benchmark_llm`.
+#### Interface
 
-## 2. Usar, experimentar e testar
+Cola uma SMS em **Analisar SMS**. Recebes um veredicto (fraude, legítima ou inconclusivo), uma explicação curta e os
+alertas oficiais citados. Na aba **Arena** vês um atacante e o defensor a duelar ao vivo.
 
-Correr sempre **dentro da pasta `ScamSherlock`**: só aí o Streamlit lê `.streamlit/config.toml`
-(página só neste computador, sem telemetria).
+#### Linha de comandos
+
+Corre sempre a partir da pasta do projeto:
 
 ```bash
-streamlit run app.py                               # interface (abre em http://localhost:8501)
-python3 -m rag.search "…"                          # pesquisar os chunks (TF-IDF)
-python3 -m pytest -q
+python3 -m scripts.evaluate              # avaliação nas 118 SMS, com e sem RAG → results/final/ (~20 min na GPU)
+python3 -m scripts.arena_tournament      # torneios atacante contra defensor → results/arena/
+python3 -m rag.search "a sua encomenda"  # o que o RAG encontra para um texto
+python3 -m pytest -q                     # testes
 ```
 
-## 3. Avaliação (reproduzível)
+`SCAMSHERLOCK_LLM=qwen2.5-3b` troca o modelo da análise (opções em `config.LLM_MODELS`).
 
-```bash
-python3 -m scripts.evaluate      # → results/final/ (~20 min na GPU, com o portátil ligado à corrente)
+## Como funciona
+
+1. **Pesquisa:** a SMS é comparada (TF-IDF) com ~280 excertos de alertas oficiais; seguem os 4 mais próximos.
+2. **Veredicto:** o Qwen2.5-7B (GGUF, `llama-cpp-python`) lê a SMS e os excertos, decide e cita as fontes.
+3. **Arena:** o Gemma 3 4B *abliterated* escreve burlas e o defensor (Qwen2.5-3B + RAG) tenta detetá-las. Uma burla
+   só conta como "passou" se ainda tiver o isco (link ou número).
+
+O corpus e a sua construção estão descritos em [docs/CORPUS.md](docs/CORPUS.md).
+
+## Resultados
+
+Em 118 SMS reais (78 burlas, 40 legítimas), com o mesmo modelo, com e sem RAG:
+
+| | Burlas apanhadas | Legítimas aceites | Inconclusivas |
+|---|:---:|:---:|:---:|
+| **LLM + RAG** | **75 / 78** | **29 / 40** | **4** |
+| Só o LLM | 64 / 78 | 20 / 40 | 21 |
+
+O RAG acerta mais 20 SMS (teste de McNemar: 26 contra 6). A maior fraqueza que resta são os falsos alarmes em códigos
+de verificação e em promoções reais com links encurtados. O prompt final foi afinado olhando para estas SMS, por isso
+os números são otimistas. Os detalhes, as impressões digitais dos dados e do modelo e as previsões SMS a SMS estão em
+[results/final/](results/final/).
+
+## Estrutura
+
+```
+app.py, app_arena.py   interface Streamlit (análise e arena)
+core/                  análise, prompts, LLM local, duelos da arena
+rag/                   ingestão, chunking e pesquisa do corpus
+scripts/               modelos, corpus, avaliação, torneios
+data/                  corpus do RAG e as 118 SMS de teste (anonimizadas)
+results/               saídas da avaliação e da arena
 ```
 
-Corre o conjunto final de 118 SMS reais (as 24 de teste dos alertas CTT e as 94 recebidas pelo grupo, em
-`data/ptpt_sms.csv`; cópias contam uma vez) **com RAG** e com o **LLM sozinho**, e mede veredicto (no total e por
-origem), pesquisa (Recall@k, MRR, só nas SMS CTT, que têm alerta de origem) e citações. A seed vai em cada pedido ao LLM
-e o modelo começa cada pedido sem o estado do anterior: o veredicto de uma SMS não depende das que foram analisadas antes. O `summary.json` guarda a impressão digital
-(SHA-256) dos dados e do modelo, o commit do git e as versões usadas.
+---
 
-Arena (um LLM sem recusas escreve burlas, o ScamSherlock tenta apanhá-las):
-
-```bash
-python3 -m scripts.arena_tournament --name torneios                            # → results/arena/torneios/
-SCAMSHERLOCK_LLM=qwen2.5-3b python3 -m scripts.evaluate --name arena/defensor_3b   # o defensor nas 118 SMS reais
-```
-
-O defensor da arena é o 3B, porque o 7B da análise não cabe na GPU de 6 GB ao lado do atacante.
-
-Para provar o funcionamento offline, correr com o Wi-Fi desligado.
-
-## 4. Estrutura
-
-- `app.py`: interface Streamlit (só em localhost, sem telemetria: `.streamlit/config.toml`)
-- `app_arena.py`: aba «Arena» da interface (atacante contra defensor)
-- `core/`: análise de uma SMS (RAG + LLM, `analysis.py`), prompts, LLM local, duelos da arena (`arena.py`)
-- `rag/`: ingestão (extração e limpeza), chunking, pesquisa (TF-IDF)
-- `data/ptpt_sms.csv`: conjunto de teste, SMS reais transcritas à mão (capturas em `../Fotos-Scam/`, fora do git)
-- `results/`: saídas da avaliação (entregues no ZIP)
-- `scripts/`: `setup/` (modelos), `corpus/` (construir o corpus), `llm/` (comparar os LLM),
-  `evaluate.py` (avaliação), `arena_tournament.py` (torneios da arena).
-  Correm-se sempre da raiz como módulo: `python3 -m scripts.<pasta>.<script>`
-- `data/sources_manifest.json` e `data/corpus/{chunks,documents}.jsonl`: versionados; `models/` e `data/corpus/raw/`:
-  **não entregar** (excluídos pelo `.gitignore`)
+Trabalho final de Computação em Linguagem Natural, Mestrado em Engenharia Informática, Universidade da Beira Interior,
+2026.

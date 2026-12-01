@@ -21,3 +21,6 @@ __pycache__/
 
 # Cópias de segurança do corpus (feitas por build_corpus --refresh)
 data/corpus_backup_*/
+
+# Registos do run.sh
+.run_logs/
