@@ -57,6 +57,7 @@ SMS_MAX_CHARS = 2000
 
 # --- LLM local (llama-cpp-python, inferência no próprio processo) ----------
 LLM_DIR = MODELS_DIR / "llm"
+EMBEDDINGS_DIR = MODELS_DIR / "embeddings"
 
 
 @dataclass(frozen=True)
@@ -65,10 +66,11 @@ class LLMModelSpec:
 
     repo_id: str
     filename: str
+    directory: Path = LLM_DIR
 
     @property
     def path(self) -> Path:
-        return LLM_DIR / self.filename
+        return self.directory / self.filename
 
 
 # Candidatos para o benchmark local. Bits por parâmetro: Q4_K_M ≈ 4,5; Q6_K ≈ 6,6.
@@ -91,6 +93,23 @@ LLM_MODELS = {
         filename="mlabonne_gemma-3-4b-it-abliterated-Q4_K_M.gguf",
     ),
 }
+# --- Base de dados vetorial (a parte «R» do RAG; rag/search.py) -----------------------------
+# Cada chunk vira um vetor do bge-m3 (multilingue, 1024 dimensões) guardado no Chroma, local e em disco. A pesquisa é
+# semântica: «a sua encomenda aguarda pagamento» encontra o alerta sobre taxas de envio sem partilhar palavras com ele.
+EMBEDDING_MODEL_NAME = "bge-m3"
+EMBEDDING_MODEL = LLMModelSpec(  # 2024; 0,6 GB
+    repo_id="gpustack/bge-m3-GGUF",
+    filename="bge-m3-Q8_0.gguf",
+    directory=EMBEDDINGS_DIR,
+)
+# Corre no CPU: o 7B ocupa quase toda a GPU de 6 GB, e um vetor por SMS demora uma fração de segundo.
+EMBEDDING_GPU_LAYERS = 0
+# O chunk mais comprido (CHUNK_MAX_CHARS) e a SMS mais comprida (SMS_MAX_CHARS) ficam abaixo de 1024 tokens. O lote é
+# do mesmo tamanho porque o bge-m3 tem de ler cada texto inteiro de uma vez.
+EMBEDDING_CONTEXT_TOKENS = 1024
+VECTOR_DB_DIR = MODELS_DIR / "vector_db"   # construído na 1.ª utilização (ou pelo run.sh); fora do git
+VECTOR_DB_COLLECTION_PREFIX = "chunks"     # + impressão digital dos chunks e do modelo: muda quando um deles muda
+
 # Escolhido pela avaliação no conjunto de desenvolvimento (docs/PRD/PRD.md §5.1): com RAG, o Qwen2.5-7B aceitou 80% das
 # SMS legítimas (o Qwen3.5-4B, 0%) e manteve 100% das fraudes; o 4B não distingue domínios oficiais de imitações.
 DEFAULT_LLM_NAME = "qwen2.5-7b"

@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 
 PYTHON="${PYTHON:-python3}"
 MIN_PYTHON_MINOR=11            # numpy 2.3 e scikit-learn 1.9 pedem Python ≥ 3.11
-MIN_FREE_DISK_GB=10            # os três modelos ocupam ~9 GB
+MIN_FREE_DISK_GB=11            # os quatro modelos ocupam ~10 GB
 NEWEST_GCC_FOR_CUDA=13         # o CUDA 12 não aceita gcc mais recente como compilador do anfitrião
 LOG_DIR=".run_logs"
 TOTAL_STEPS=5
@@ -132,13 +132,15 @@ fi
 run_quietly "Restantes pacotes (requirements.txt)" pip_install.log pip_install -r requirements.txt
 
 # --- 3. Modelos ------------------------------------------------------------------------------------------------------
-step "Descarregar os modelos (só os que faltam)"
-# Os nomes vêm do config.py: o LLM da análise e o atacante e o defensor da arena.
-read -r -a model_names < <(python_run -c \
-    'import config; print(config.LLM_NAME, config.ARENA_ATTACKER_LLM_NAME, config.ARENA_DEFENDER_LLM_NAME)')
+step "Descarregar os modelos e preparar a base vetorial"
+# Os nomes vêm do config.py: o LLM da análise, o atacante e o defensor da arena e o modelo de embeddings.
+read -r -a model_names < <(python_run -c 'import config; print(config.LLM_NAME, config.ARENA_ATTACKER_LLM_NAME,
+config.ARENA_DEFENDER_LLM_NAME, config.EMBEDDING_MODEL_NAME)')
 (( ${#model_names[@]} > 0 )) || fail "Não consegui ler os nomes dos modelos do config.py."
 python_run -m scripts.setup.download_models "${model_names[@]}" 2>&1 | sed 's/^/  /' \
     || fail "O download falhou. Confirma a ligação à Internet e volta a correr ./run.sh"
+
+run_quietly "Base de dados vetorial (Chroma)" vector_db.log python_run -m rag.search --build
 
 # --- 4. Testes -------------------------------------------------------------------------------------------------------
 step "Testar"

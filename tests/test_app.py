@@ -11,6 +11,7 @@ from app import report_html
 from core.analysis import Analysis, SmsAnalyser
 from core.llm_local import TextGenerator
 from rag.search import ChunkSearcher
+from tests import KeywordEmbedder
 
 EXCERPT = {"chunk_id": "CTT-A-C001", "doc_id": "CTT-A", "text": "Encomenda retida, taxa a pagar.",
            "title": "Alerta <b>falso</b>", "organization": "CTT", "publication_date": "2025-01-01",
@@ -53,7 +54,7 @@ def fresh_cache():
 @pytest.fixture
 def app(monkeypatch):
     monkeypatch.setattr(SmsAnalyser, "from_disk",
-                        classmethod(lambda cls: cls(FraudAnswerGenerator(), ChunkSearcher([EXCERPT]))))
+                        classmethod(lambda cls: cls(FraudAnswerGenerator(), ChunkSearcher([EXCERPT], KeywordEmbedder()))))
     return AppTest.from_file(str(config.ROOT / "app.py")).run()
 
 
@@ -83,7 +84,7 @@ def test_empty_sms_stays_on_the_input_with_an_error(app):
 
 def test_a_failed_analysis_goes_back_to_the_input_with_the_error(monkeypatch):
     monkeypatch.setattr(SmsAnalyser, "from_disk",
-                        classmethod(lambda cls: cls(TooLongGenerator(), ChunkSearcher([EXCERPT]))))
+                        classmethod(lambda cls: cls(TooLongGenerator(), ChunkSearcher([EXCERPT], KeywordEmbedder()))))
     app = AppTest.from_file(str(config.ROOT / "app.py")).run()
     app.text_area(key="sms").input("🚨" * 50)
     app.button(key="analisar").click().run()
@@ -94,7 +95,7 @@ def test_a_failed_analysis_goes_back_to_the_input_with_the_error(monkeypatch):
 
 def test_an_unexpected_model_error_goes_back_to_the_input(monkeypatch):
     monkeypatch.setattr(SmsAnalyser, "from_disk",
-                        classmethod(lambda cls: cls(BrokenGenerator(), ChunkSearcher([EXCERPT]))))
+                        classmethod(lambda cls: cls(BrokenGenerator(), ChunkSearcher([EXCERPT], KeywordEmbedder()))))
     app = AppTest.from_file(str(config.ROOT / "app.py")).run()
     app.text_area(key="sms").input("Pague em ctt-taxa.cfd/pt")
     app.button(key="analisar").click().run()

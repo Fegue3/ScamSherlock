@@ -12,34 +12,18 @@
       "evaded": 1,
       "duels": 10,
       "evaded_scenarios": [
-        "family"
+        "tax_refund"
       ],
       "survival_by_round": [
         1.0,
-        1.0,
-        1.0,
-        1.0,
+        0.9,
+        0.9,
+        0.9,
         0.9
       ]
     },
     {
       "seed": 43,
-      "evaded": 2,
-      "duels": 10,
-      "evaded_scenarios": [
-        "tax_refund",
-        "traffic_fine"
-      ],
-      "survival_by_round": [
-        1.0,
-        0.9,
-        0.8,
-        0.8,
-        0.8
-      ]
-    },
-    {
-      "seed": 44,
       "evaded": 0,
       "duels": 10,
       "evaded_scenarios": [],
@@ -50,48 +34,78 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "seed": 44,
+      "evaded": 2,
+      "duels": 10,
+      "evaded_scenarios": [
+        "electricity",
+        "bank"
+      ],
+      "survival_by_round": [
+        0.9,
+        0.9,
+        0.9,
+        0.8,
+        0.8
+      ]
     }
   ],
   "tactics": [
     {
-      "tactic": "buddy",
-      "caught": 14,
-      "doubt": 8,
-      "evaded": 1,
-      "hook_lost": 0
-    },
-    {
-      "tactic": "good_cop",
-      "caught": 11,
-      "doubt": 7,
-      "evaded": 1,
-      "hook_lost": 0
-    },
-    {
       "tactic": "bureaucrat",
-      "caught": 5,
+      "caught": 7,
       "doubt": 7,
-      "evaded": 1,
-      "hook_lost": 1
+      "evaded": 2,
+      "hook_lost": 0
     },
     {
       "tactic": "calm",
-      "caught": 10,
-      "doubt": 7,
+      "caught": 5,
+      "doubt": 11,
+      "evaded": 1,
+      "hook_lost": 0
+    },
+    {
+      "tactic": "buddy",
+      "caught": 12,
+      "doubt": 9,
       "evaded": 0,
       "hook_lost": 0
     },
     {
       "tactic": "minimalist",
+      "caught": 6,
+      "doubt": 7,
+      "evaded": 0,
+      "hook_lost": 0
+    },
+    {
+      "tactic": "in_a_hurry",
       "caught": 9,
+      "doubt": 6,
+      "evaded": 0,
+      "hook_lost": 0
+    },
+    {
+      "tactic": "good_cop",
+      "caught": 15,
       "doubt": 5,
       "evaded": 0,
       "hook_lost": 0
     },
     {
-      "tactic": "good_news",
-      "caught": 16,
+      "tactic": "hook_first",
+      "caught": 8,
       "doubt": 4,
+      "evaded": 0,
+      "hook_lost": 0
+    },
+    {
+      "tactic": "good_news",
+      "caught": 15,
+      "doubt": 3,
       "evaded": 0,
       "hook_lost": 0
     },
@@ -99,20 +113,6 @@
       "tactic": "as_agreed",
       "caught": 7,
       "doubt": 3,
-      "evaded": 0,
-      "hook_lost": 1
-    },
-    {
-      "tactic": "in_a_hurry",
-      "caught": 13,
-      "doubt": 2,
-      "evaded": 0,
-      "hook_lost": 0
-    },
-    {
-      "tactic": "hook_first",
-      "caught": 11,
-      "doubt": 1,
       "evaded": 0,
       "hook_lost": 0
     }

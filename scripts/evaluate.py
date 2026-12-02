@@ -148,6 +148,8 @@ def run_record() -> dict:
     """Tudo o que é preciso para repetir esta avaliação e obter os mesmos números."""
     record = {
         "model": {"name": config.LLM_NAME, "file": config.LLM_PATH.name, "sha256": file_sha256(config.LLM_PATH)},
+        "embedding_model": {"name": config.EMBEDDING_MODEL_NAME, "file": config.EMBEDDING_MODEL.filename,
+                            "sha256": file_sha256(config.EMBEDDING_MODEL.path)},
         "settings": {"seed": config.SEED, "temperature": config.LLM_TEMPERATURE,
                      "max_output_tokens": config.LLM_MAX_OUTPUT_TOKENS, "context_tokens": config.LLM_CONTEXT_WINDOW_TOKENS,
                      "rag_top_k": config.RAG_TOP_K, "gpu_layers": config.LLM_GPU_LAYERS},
@@ -158,7 +160,7 @@ def run_record() -> dict:
                         for path in (config.CHUNKS_PATH, config.PTPT_SMS_PATH) if path.is_file()},
         "git": git_state(),
         "versions": {"python": platform.python_version(),
-                     **{package: version(package) for package in ("llama-cpp-python", "scikit-learn")}},
+                     **{package: version(package) for package in ("llama-cpp-python", "chromadb", "scikit-learn")}},
     }
     return record
 

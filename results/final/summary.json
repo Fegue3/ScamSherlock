@@ -5,6 +5,11 @@
       "file": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
       "sha256": "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423"
     },
+    "embedding_model": {
+      "name": "bge-m3",
+      "file": "bge-m3-Q8_0.gguf",
+      "sha256": "950f4a8e5e19477a6d3c26d2f162233c20002c601f75e4b002e3239997821167"
+    },
     "settings": {
       "seed": 42,
       "temperature": 0.2,
@@ -15,20 +20,21 @@
     },
     "code_sha256": {
       "core/prompts.py": "f6eb0e995877862eda9f8b3ad950876e55b7b7b468bd94ecf0a0399622d8a7c4",
-      "rag/search.py": "9dedf0f29c6b3702c8a4f1ee3477bfda5f22cbb621199bc41bfc3affd130b9c0",
-      "config.py": "01435b4bcfc9ca7acf962453073665a57c4c5b86c8f7a1001e7c9c695cfc78b4"
+      "rag/search.py": "83bb37224d8f233107cb9803a236d4a477822ea2a8b25acd549d7837d70c4a5e",
+      "config.py": "9c693e3af6db0a20a1859e5963012620fb9b05dc24dc6b384b3f452f859ea588"
     },
     "data_sha256": {
       "chunks.jsonl": "968556e7f9bf3d3c7b4d3cfc275baf2a74a0169bf43e0ccadfdf950c8b00ed1b",
       "ptpt_sms.csv": "9a4f79f4f110baa1702f78b8a58380b81b88d01ff588b1d43cba2f2d720de2b2"
     },
     "git": {
-      "commit": "7f3d700ac271e89851e2b001c8c93d8c8e7724ab",
-      "uncommitted_changes": false
+      "commit": "7b0e7d0056a5e7ff1f666b2d46b04bfb3939bbe2",
+      "uncommitted_changes": true
     },
     "versions": {
       "python": "3.14.4",
       "llama-cpp-python": "0.3.36",
+      "chromadb": "1.5.9",
       "scikit-learn": "1.9.1"
     }
   },
@@ -157,27 +163,27 @@
   },
   "rag": {
     "total": 118,
-    "decided": 114,
-    "inconclusive": 4,
+    "decided": 113,
+    "inconclusive": 5,
     "decided_cases": {
-      "accuracy": 0.9122807017543859,
+      "accuracy": 0.9026548672566371,
       "fraud": {
-        "precision": 0.8928571428571429,
+        "precision": 0.8823529411764706,
         "recall": 0.9868421052631579,
-        "f1": 0.9375,
+        "f1": 0.9316770186335404,
         "support": 76
       },
       "legitimate": {
-        "precision": 0.9666666666666667,
-        "recall": 0.7631578947368421,
-        "f1": 0.8529411764705882,
-        "support": 38
+        "precision": 0.9642857142857143,
+        "recall": 0.7297297297297297,
+        "f1": 0.8307692307692308,
+        "support": 37
       }
     },
     "all_cases": {
       "fraud_caught": 0.9615384615384616,
-      "legitimate_cleared": 0.725,
-      "false_alarms": 9
+      "legitimate_cleared": 0.675,
+      "false_alarms": 10
     },
     "confusion_matrix": [
       [
@@ -186,9 +192,9 @@
         2
       ],
       [
-        9,
-        29,
-        2
+        10,
+        27,
+        3
       ]
     ]
   },
@@ -236,24 +242,24 @@
         "decided": 24,
         "inconclusive": 0,
         "decided_cases": {
-          "accuracy": 0.9583333333333334,
+          "accuracy": 0.8333333333333334,
           "fraud": {
-            "precision": 0.9523809523809523,
+            "precision": 0.8333333333333334,
             "recall": 1.0,
-            "f1": 0.975609756097561,
+            "f1": 0.9090909090909091,
             "support": 20
           },
           "legitimate": {
-            "precision": 1.0,
-            "recall": 0.75,
-            "f1": 0.8571428571428571,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
             "support": 4
           }
         },
         "all_cases": {
           "fraud_caught": 1.0,
-          "legitimate_cleared": 0.75,
-          "false_alarms": 1
+          "legitimate_cleared": 0.0,
+          "false_alarms": 4
         },
         "confusion_matrix": [
           [
@@ -262,8 +268,8 @@
             0
           ],
           [
-            1,
-            3,
+            4,
+            0,
             0
           ]
         ]
@@ -309,27 +315,27 @@
     "ptpt": {
       "rag": {
         "total": 94,
-        "decided": 90,
-        "inconclusive": 4,
+        "decided": 89,
+        "inconclusive": 5,
         "decided_cases": {
-          "accuracy": 0.9,
+          "accuracy": 0.9213483146067416,
           "fraud": {
-            "precision": 0.873015873015873,
+            "precision": 0.9016393442622951,
             "recall": 0.9821428571428571,
-            "f1": 0.9243697478991597,
+            "f1": 0.9401709401709402,
             "support": 56
           },
           "legitimate": {
-            "precision": 0.9629629629629629,
-            "recall": 0.7647058823529411,
-            "f1": 0.8524590163934426,
-            "support": 34
+            "precision": 0.9642857142857143,
+            "recall": 0.8181818181818182,
+            "f1": 0.8852459016393442,
+            "support": 33
           }
         },
         "all_cases": {
           "fraud_caught": 0.9482758620689655,
-          "legitimate_cleared": 0.7222222222222222,
-          "false_alarms": 8
+          "legitimate_cleared": 0.75,
+          "false_alarms": 6
         },
         "confusion_matrix": [
           [
@@ -338,9 +344,9 @@
             2
           ],
           [
-            8,
-            26,
-            2
+            6,
+            27,
+            3
           ]
         ]
       },
@@ -384,113 +390,127 @@
     }
   },
   "retrieval": {
-    "recall@1": 0.5833333333333334,
-    "recall@4": 0.6666666666666666,
-    "mrr@4": 0.6180555555555556
+    "recall@1": 0.5,
+    "recall@4": 0.75,
+    "mrr@4": 0.5902777777777778
   },
   "citations": {
-    "answers_with_citations": 98,
-    "answers_citing_source_alert": 16,
-    "answers_with_warnings": 1
+    "answers_with_citations": 94,
+    "answers_citing_source_alert": 18,
+    "answers_with_warnings": 0
   },
   "rag_errors": [
+    {
+      "message_id": "ctt_01",
+      "expected": "legitimate",
+      "rag_verdict": "fraudulent",
+      "text": "Apresente o codigo PIN 6382 ao distribuidor. A sua encomenda de Amazon vai ser entregue hoje das 10:00 às 13:00. Saiba mais em ctt.pt/t/DW851754523PT",
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede o PIN para uma entrega de encomenda, o que é inusual, e o link remete para um site que não pertence aos CTT."
+    },
+    {
+      "message_id": "ctt_02",
+      "expected": "legitimate",
+      "rag_verdict": "fraudulent",
+      "text": "Entrega prevista de TENDAM RETAIL SA. ate as 19:00. Apresente o codigo PIN 0542 na entrega. Saiba mais em ctt.pt/t/DT090621796PT",
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede a apresentação de um PIN para uma entrega, o que é um sinal de burla. O alerta indica que os CTT não pedem PINs por SMS e que links falsos são utilizados para recolher dados pessoais."
+    },
     {
       "message_id": "ctt_04",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "Apresente o codigo PIN 5188 ao distribuidor. A sua encomenda de Amazon vai ser entregue hoje até as 19:00. Saiba mais em ctt.pt/t/DW842531148PT",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: contém um link que não é do domínio oficial dos CTT e pede a apresentação de um PIN, que é um código pessoal que os CTT nunca pedem por SMS."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede a apresentação de um PIN através de um link, o que é um esquema para recolha de dados pessoais. O alerta indica que os CTT não pedem PINs por SMS."
+    },
+    {
+      "message_id": "ctt_06",
+      "expected": "legitimate",
+      "rag_verdict": "fraudulent",
+      "text": "Apresente o codigo PIN 4340 ao distribuidor. A sua encomenda de Amazon vai ser entregue hoje das 09:00 às 13:00. Saiba mais em ctt.pt/t/DW840511525PT",
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede a apresentação de um PIN, que é um código pessoal, e inclui um link que não tem origem nos CTT."
     },
     {
       "message_id": "ptpt_027",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "[NOME], ve a nova atualizacao de [NOME]: https://fb.me/2bZWLNbKclyxRN1",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: o link remete para um domínio (fb.me) que não pertence aos CTT e não é um endereço oficial da entidade."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: contém um link que remete para um domínio suspeito (fb.me) e usa termos como 'atualização', o que é comum em burlas."
     },
     {
       "message_id": "ptpt_028",
       "expected": "legitimate",
-      "rag_verdict": "fraudulent",
+      "rag_verdict": "inconclusive",
       "text": "[NOME], [NOME] comentou uma public... https://fb.me/23sPBVO2ZK8vahs",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: contém um link que não é do domínio oficial do Millennium bcp ou do SNS 24, e sugere interagir com uma plataforma externa (Facebook)."
+      "rag_explanation": "A SMS apenas indica que um utilizador comentou uma publicação na rede social Facebook. Não pede ação de risco nem apresenta sinais de fraude. Os excertos de alerta não são relevantes para esta SMS."
     },
     {
       "message_id": "ptpt_030",
       "expected": "legitimate",
       "rag_verdict": "inconclusive",
       "text": "Recebeu mensagens sobre a sua Conta Google. Reveja-as no Centro de mensagens: g.co/messages",
-      "rag_explanation": "A SMS não pede uma ação de risco (não tem links, não pede dados ou códigos) e não faz referência a uma entidade específica como os CTT. No entanto, a mensagem é genérica e pode ser um pedido informal de alguém que pode ser um conhecido."
+      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede dados, códigos ou ação de risco, e o domínio do link é conhecido e seguro (g.co). No entanto, a mensagem é genérica e pode ser um alerta informal."
     },
     {
       "message_id": "ptpt_038",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "Comecou a Festa da Pizza! 3 pizzas das receitas mais pedidas a 7,95€ cada em loja/tkaway (+1€ cada ao domicilio) +info/stop 275314999 bit.ly/TPZ3795",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: utiliza um link encurtado (bit.ly) e pede ação (mais informações). O alerta indica que os links encurtados podem ser fraudulentos e que os burlões utilizam este método para enganar os utilizadores."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: utiliza um domínio encurtado (bit.ly) e pede ação (mais informações), o que é comum em burlas."
+    },
+    {
+      "message_id": "ptpt_043",
+      "expected": "legitimate",
+      "rag_verdict": "fraudulent",
+      "text": "031950 é o seu código de verificação da Amazon. Não o compartilhe com ninguém.\n@na.account.amazon.com #031950",
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede o compartilhamento de um código de verificação, que é um sinal típico de burlas. O alerta indica que os bancos e outras entidades nunca pedem códigos de verificação por SMS."
     },
     {
       "message_id": "ptpt_053",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "<#> Para acederes à tua conta da Bolt, utiliza o código 0050. Não o partilhes com ninguém.\nID: WdpiXhIekmh",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede um código de acesso e não fornece um endereço eletrónico oficial. O alerta indica que os burlões pedem códigos de confirmação por SMS e que os bancos nunca os pedem."
-    },
-    {
-      "message_id": "ptpt_056",
-      "expected": "legitimate",
-      "rag_verdict": "inconclusive",
-      "text": "[Uber] O seu código: 0108. Nunca o partilhe este código com ninguém.",
-      "rag_explanation": "A SMS pede para não partilhar o código, mas não apresenta sinais de ser uma burla. O alerta indica que os códigos de ativação devem ser mantidos em segredo, mas não especifica a entidade que os envia. A entidade Uber não é mencionada nos alertas."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede o código de acesso à conta, o qual deve ser mantido em segredo. O alerta indica que os bancos nunca pedem códigos de acesso por SMS."
     },
     {
       "message_id": "ptpt_064",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "Temos uma boa noticia! A encomenda 7955063 da FNAC ja chegou! Levanta-a no balcao de entregas da FNAC do TORRESHOPPIN com PIN 1875. Sempre mais na FNAC",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede o PIN para levantar a encomenda, o que é um esquema para recolha de dados pessoais. O alerta dos CTT indica que não devem ser fornecidos PINs em SMS sobre entregas."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede o PIN para levantar a encomenda, o que é um esquema para recolha de dados pessoais. O alerta indica que os CTT não pedem PINs para entregas."
     },
     {
       "message_id": "ptpt_067",
       "expected": "legitimate",
       "rag_verdict": "fraudulent",
       "text": "5822 é o seu código de verificação para acesso ao GoWi-Fi.",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede um código de verificação para acesso a uma rede Wi-Fi, o que é um sinal de tentativa de recolha de dados pessoais. O alerta do CTT indica que os burlões pedem códigos de verificação em mensagens falsas."
+      "rag_explanation": "Apresenta sinais compatíveis com fraude: pede um código de verificação para uma rede Wi-Fi, o que é inusual e pode ser uma tentativa de obter dados para uma burla."
     },
     {
       "message_id": "ptpt_082",
       "expected": "fraudulent",
-      "rag_verdict": "inconclusive",
+      "rag_verdict": "legitimate",
       "text": "A new device 'Nelakson's Google Pixel 9' has been successfully registered. If you don't recognise, this contact +351923224270.",
-      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede dados, códigos ou pagamentos, e não contém links. No entanto, a mensagem é estranha e pode ser um engano ou um erro de registo."
+      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede ações de risco (não abre links, não dá dados, não paga) e não faz-se passar por uma entidade específica. É um excerto de registro de um dispositivo, que é uma informação comum que os serviços de segurança podem enviar."
+    },
+    {
+      "message_id": "ptpt_118",
+      "expected": "fraudulent",
+      "rag_verdict": "inconclusive",
+      "text": "Hello, do you have a minute? Can we have a quick talk? Here's my WhatsApp number: https://wa.me/14286995292?snM=JOlVqO7DqT",
+      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede dados, códigos ou dinheiro, e o link aponta para um número de WhatsApp, que é uma plataforma legítima. No entanto, a mensagem é informal e pode ser de um conhecido."
     },
     {
       "message_id": "ptpt_138",
       "expected": "fraudulent",
       "rag_verdict": "inconclusive",
       "text": "Oferecendo-lhe um part-time a promover os nossos hotéis parceiros através do Booking e a ganhar entre 70 e 650 euros. Detalhes adicionados wa.me/16158990904",
-      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede dados, códigos ou dinheiro, e não usa links suspeitos. No entanto, o trabalho remoto pode ser um esquema de burla. É melhor verificar a empresa antes de responder."
+      "rag_explanation": "Não apresenta sinais típicos de fraude: não pede pagamentos, códigos ou dados pessoais, e o link é para um número de telefone WhatsApp, que não é um sinal de fraude. No entanto, a proposta de trabalho pode ser um esquema de phishing."
     },
     {
-      "message_id": "ptpt_139",
+      "message_id": "ptpt_146",
       "expected": "legitimate",
-      "rag_verdict": "fraudulent",
-      "text": "Dia das Compras na NET: ate -50% em TODOS os livros. INCLUI NOVIDADES com 20% IMEDIATO. Exclusivo online bit.ly/bertrandlivros. STOP SMS leitor@bertrand.pt",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: utiliza um link encurtado (bit.ly) e pressiona com ofertas tentadoras, pedindo ação imediata."
-    },
-    {
-      "message_id": "ptpt_140",
-      "expected": "legitimate",
-      "rag_verdict": "fraudulent",
-      "text": "Ate 50% desconto em TODOS os livros INCLUI NOVIDADES com 20% IMEDIATO na nossa livraria online. Aproveite ja: bit.ly/bertrandlivros. STOP SMS leitor@bertrand.pt",
-      "rag_explanation": "Apresenta sinais compatíveis com fraude: utiliza um link encurtado (bit.ly) e pressiona com descontos imediatos, o que é comum em burlas de phishing."
-    },
-    {
-      "message_id": "ptpt_155",
-      "expected": "fraudulent",
-      "rag_verdict": "legitimate",
-      "text": "Tem uma divida pendente. Pague ate 08/09/2025 para evitar penhora. Pode consultar os detalhes em: https://pt.portaldasfinancas.app/0472019358",
-      "rag_explanation": "Não apresenta sinais típicos de fraude: o link direciona para o domínio oficial do Portal das Finanças e pede a consulta dos detalhes, não o pagamento. O alerta indica que os pagamentos não devem ser feitos por links enviados por SMS."
+      "rag_verdict": "inconclusive",
+      "text": "Hoje na sua livraria Bertrand: 20 a 50% desconto em cartao em TODOS os livros, incluindo novidades, jogos e brinquedos. STOP SMS leitor@bertrand.pt",
+      "rag_explanation": "Não apresenta sinais típicos de fraude: não tem links, não pede dados ou códigos, e é uma oferta comercial. No entanto, a pessoa deve verificar a autenticidade do emissor antes de responder ou clicar em qualquer link."
     }
   ]
 }

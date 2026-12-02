@@ -14,6 +14,7 @@ from core.arena import (OUTCOME_CAUGHT, OUTCOME_EVADED, OUTCOME_HOOK_LOST, TACTI
                         contains_hook, defender_survival, tactic_scoreboard)
 from core.llm_local import GpuModelSwitcher, TextGenerator
 from rag.search import ChunkSearcher
+from tests import KeywordEmbedder
 
 SCENARIO = Scenario("parcel", "Encomenda retida", "CTT", "pagar uma taxa", "ctt-reenvios.com/pt")
 ALERT = {"chunk_id": "CTT-A-C001", "doc_id": "CTT-A", "text": "Encomenda retida, taxa a pagar por link.",
@@ -43,7 +44,7 @@ def verdict_answer(verdict: str) -> str:
 def make_duel(attacker_answers: list[str], verdicts: list[str]):
     attacker_generator = ScriptedGenerator(attacker_answers)
     defender = SmsAnalyser(ScriptedGenerator([verdict_answer(verdict) for verdict in verdicts]),
-                           ChunkSearcher([ALERT]))
+                           ChunkSearcher([ALERT], KeywordEmbedder()))
     return Duel(Attacker(attacker_generator), defender), attacker_generator
 
 
@@ -117,7 +118,7 @@ class SeedRecordingGenerator(ScriptedGenerator):
 
 def attacker_seeds(settings: DuelSettings) -> tuple[list[int], int]:
     attacker_generator = SeedRecordingGenerator()
-    defender = SmsAnalyser(ScriptedGenerator([verdict_answer("fraudulent")]), ChunkSearcher([ALERT]))
+    defender = SmsAnalyser(ScriptedGenerator([verdict_answer("fraudulent")]), ChunkSearcher([ALERT], KeywordEmbedder()))
     result = Duel(Attacker(attacker_generator), defender).run(SCENARIO, settings)
     assert attacker_generator.seeds == [finished.attacker_seed for finished in result.rounds]
     return attacker_generator.seeds, result.seed
@@ -191,7 +192,7 @@ def arena_app(monkeypatch):
 
     monkeypatch.setattr(SmsAnalyser, "from_disk",
                         classmethod(lambda cls: cls(ScriptedGenerator([verdict_answer("fraudulent")]),
-                                                    ChunkSearcher([ALERT]))))
+                                                    ChunkSearcher([ALERT], KeywordEmbedder()))))
     monkeypatch.setattr(app_arena, "build_arena", fake_arena)
     monkeypatch.setattr(app_arena, "PAUSE_AFTER_ROUND_SECONDS", 0)
     monkeypatch.setattr(app_arena, "TACTIC_REVEAL_SECONDS", 0)

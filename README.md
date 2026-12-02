@@ -77,7 +77,8 @@ python3 -m pytest -q                     # testes
 
 ## Como funciona
 
-1. **Pesquisa:** a SMS é comparada (TF-IDF) com ~280 excertos de alertas oficiais; seguem os 4 mais próximos.
+1. **Pesquisa:** a SMS e os ~280 excertos de alertas oficiais são transformados em vetores (*embeddings* do bge-m3)
+   guardados numa base de dados vetorial local (Chroma). Seguem os 4 excertos com o significado mais próximo do da SMS.
 2. **Veredicto:** o Qwen2.5-7B (GGUF, `llama-cpp-python`) lê a SMS e os excertos, decide e cita as fontes.
 3. **Arena:** o Gemma 3 4B *abliterated* escreve burlas e o defensor (Qwen2.5-3B + RAG) tenta detetá-las. Uma burla
    só conta como "passou" se ainda tiver o isco (link ou número).
