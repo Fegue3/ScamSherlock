@@ -11,10 +11,10 @@ pedido à Internet.
 
 ## Características
 
-- 🔒 **Totalmente local:** o modelo, a pesquisa e a interface correm no teu computador, sem APIs.
-- 📚 **Respostas com fontes:** cada veredicto cita os alertas oficiais em que se apoia (RAG).
-- 🇵🇹 **Feito para Portugal:** avaliado em 118 SMS reais recebidas em Portugal.
-- ⚔️ **Arena:** um LLM sem recusas escreve burlas novas e o ScamSherlock tenta apanhá-las.
+- **Totalmente local:** o modelo, a pesquisa e a interface correm no teu computador, sem APIs.
+- **Respostas com fontes:** cada veredicto cita os alertas oficiais em que se apoia (RAG).
+- **Feito para Portugal:** avaliado em 118 SMS reais recebidas em Portugal.
+- **Arena:** um LLM sem recusas escreve burlas novas e o ScamSherlock tenta apanhá-las.
 
 ## Início rápido
 
