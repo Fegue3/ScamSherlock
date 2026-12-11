@@ -37,7 +37,7 @@ garantia de segurança; um alerta parecido não prova que aquela SMS é fraude.
 | Veredicto | Dado pelo LLM, fundamentado nos excertos recuperados | O enunciado (`TFinal.pdf`) pede um sistema com LLMs locais |
 | Classificador treinado | **Não há** (nem splits treino/teste) | Não é pedido |
 | Regras/listas de palavras de «sinais» | **Não há** | Listas feitas à mão, não validadas e afinadas com as próprias SMS de teste; o LLM lê a SMS e os excertos diretamente |
-| Pesquisa (o «R» do RAG) | **TF-IDF + cosseno** (`scikit-learn`) | Dado na Aula 4 (`CLN202627-T04.pdf`); corpus pequeno |
+| Pesquisa (o «R» do RAG) | **Híbrida:** TF-IDF + embeddings bge-m3 (Chroma), por Reciprocal Rank Fusion | Plano inicial: só TF-IDF (Aula 4). Mudou a 11/12/2026: comparação em `results/retrieval_comparison/` |
 | Contexto dado ao LLM | 3–5 excertos, um por grupo de alertas repetidos | Cabe na janela de 4096 tokens; evita três cópias do mesmo alerta |
 | LLM | Qwen2.5-7B Instruct Q4_K_M (GGUF, `llama-cpp-python`, no próprio processo) | Escolhido pela avaliação no conjunto de desenvolvimento (§5.1): o Qwen3.5-4B não distinguia domínios oficiais de imitações (0% das legítimas aceites) |
 | Anotação manual | **Não há** | A resposta esperada vem do que o próprio alerta CTT diz sobre a SMS |

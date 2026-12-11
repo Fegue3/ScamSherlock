@@ -152,6 +152,15 @@
           "themes": [
             "bancos"
           ]
+        },
+        {
+          "url": "https://cibercrime.ministeriopublico.pt/sites/default/files/documentos/pdf/burlas_em_trabalho_online_2023-01-27_2.pdf",
+          "file": "mp_2023-01-27_trabalho_online.pdf",
+          "title": "Alerta Cibercrime: burlas em «trabalho online»",
+          "publication_date": "2023-01-27",
+          "themes": [
+            "emprego"
+          ]
         }
       ]
     },
@@ -250,6 +259,22 @@
           "title": "Fraude de SMS e chamadas falsas: como funciona e como se proteger",
           "publication_date": "2026-06-17",
           "kind": "advice"
+        },
+        {
+          "url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/FraudesOfertaEmprego.aspx",
+          "file": "cgd_ofertas_emprego.html",
+          "title": "Fraude associada a ofertas de emprego",
+          "themes": [
+            "emprego"
+          ]
+        },
+        {
+          "url": "https://www.cgd.pt/Ajuda/Seguranca/Pages/FraudesMoneyMule.aspx",
+          "file": "cgd_money_mule.html",
+          "title": "Ser «money mule» é crime: ofertas de emprego para movimentar dinheiro",
+          "themes": [
+            "emprego"
+          ]
         }
       ]
     },
@@ -392,6 +417,23 @@
           "title": "#LerAntesClicarDepois: guia de Internet segura",
           "publication_date": "2023-05-11",
           "kind": "advice"
+        }
+      ]
+    },
+    {
+      "source_id": "EREDES",
+      "organization": "E-REDES – Distribuição de Eletricidade",
+      "parser": "article",
+      "content_selector": "div.field--name-field-lead, button.faq-header",
+      "themes": [
+        "energia"
+      ],
+      "content_license": "por verificar",
+      "documents": [
+        {
+          "url": "https://www.e-redes.pt/pt-pt/tentativas-de-fraude",
+          "file": "eredes_tentativas_fraude.html",
+          "title": "Tentativas de fraude: SMS e e-mails falsos em nome da E-REDES"
         }
       ]
     }

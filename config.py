@@ -49,6 +49,11 @@ CHUNK_MAX_CHARS = 1400             # nunca ultrapassado, exceto se uma única pa
 CHUNK_OVERLAP_CHARS = 200          # frases finais repetidas no início do chunk seguinte (≤ este valor)
 CHUNK_MIN_CHARS = 40               # chunks mais pequenos juntam-se ao anterior
 
+# RAG: a pesquisa junta os rankings do TF-IDF e dos embeddings (rag/search.py) por Reciprocal Rank Fusion:
+# cada chunk soma 1/(RRF_K + posição) em cada ranking. 60 é o valor do artigo original
+# (Cormack et al., 2009): atenua a diferença entre o 1.º e o 5.º lugar, para nenhum dos dois rankings mandar sozinho.
+RRF_K = 60
+
 # RAG: quantos excertos o LLM recebe (um deles é sempre um conselho geral; ver rag/search.py)
 RAG_TOP_K = 4
 

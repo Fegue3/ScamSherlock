@@ -44,7 +44,7 @@ def verdict_answer(verdict: str) -> str:
 def make_duel(attacker_answers: list[str], verdicts: list[str]):
     attacker_generator = ScriptedGenerator(attacker_answers)
     defender = SmsAnalyser(ScriptedGenerator([verdict_answer(verdict) for verdict in verdicts]),
-                           ChunkSearcher([ALERT], KeywordEmbedder()))
+                           ChunkSearcher.hybrid([ALERT], KeywordEmbedder()))
     return Duel(Attacker(attacker_generator), defender), attacker_generator
 
 
@@ -118,7 +118,7 @@ class SeedRecordingGenerator(ScriptedGenerator):
 
 def attacker_seeds(settings: DuelSettings) -> tuple[list[int], int]:
     attacker_generator = SeedRecordingGenerator()
-    defender = SmsAnalyser(ScriptedGenerator([verdict_answer("fraudulent")]), ChunkSearcher([ALERT], KeywordEmbedder()))
+    defender = SmsAnalyser(ScriptedGenerator([verdict_answer("fraudulent")]), ChunkSearcher.hybrid([ALERT], KeywordEmbedder()))
     result = Duel(Attacker(attacker_generator), defender).run(SCENARIO, settings)
     assert attacker_generator.seeds == [finished.attacker_seed for finished in result.rounds]
     return attacker_generator.seeds, result.seed
@@ -192,7 +192,7 @@ def arena_app(monkeypatch):
 
     monkeypatch.setattr(SmsAnalyser, "from_disk",
                         classmethod(lambda cls: cls(ScriptedGenerator([verdict_answer("fraudulent")]),
-                                                    ChunkSearcher([ALERT], KeywordEmbedder()))))
+                                                    ChunkSearcher.hybrid([ALERT], KeywordEmbedder()))))
     monkeypatch.setattr(app_arena, "build_arena", fake_arena)
     monkeypatch.setattr(app_arena, "PAUSE_AFTER_ROUND_SECONDS", 0)
     monkeypatch.setattr(app_arena, "TACTIC_REVEAL_SECONDS", 0)

@@ -152,7 +152,8 @@ def run_record() -> dict:
                             "sha256": file_sha256(config.EMBEDDING_MODEL.path)},
         "settings": {"seed": config.SEED, "temperature": config.LLM_TEMPERATURE,
                      "max_output_tokens": config.LLM_MAX_OUTPUT_TOKENS, "context_tokens": config.LLM_CONTEXT_WINDOW_TOKENS,
-                     "rag_top_k": config.RAG_TOP_K, "gpu_layers": config.LLM_GPU_LAYERS},
+                     "rag_top_k": config.RAG_TOP_K, "rrf_k": config.RRF_K,
+                     "gpu_layers": config.LLM_GPU_LAYERS},
         "code_sha256": {name: file_sha256(config.ROOT / name) for name in ("core/prompts.py", "rag/search.py", "config.py")},
         # Sem documents.jsonl: guarda a data de descarga dos ficheiros, que muda de computador para computador.
         # O que o modelo lê está todo em chunks.jsonl.
