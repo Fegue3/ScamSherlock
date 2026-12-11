@@ -49,12 +49,8 @@ CHUNK_MAX_CHARS = 1400             # nunca ultrapassado, exceto se uma única pa
 CHUNK_OVERLAP_CHARS = 200          # frases finais repetidas no início do chunk seguinte (≤ este valor)
 CHUNK_MIN_CHARS = 40               # chunks mais pequenos juntam-se ao anterior
 
-# RAG: como se pesquisa (rag/search.py). «hybrid» junta os rankings do TF-IDF e dos embeddings; os outros dois usam
-# só um deles (para comparar na avaliação).
-RETRIEVAL_MODES = ("hybrid", "tfidf", "embeddings")
-DEFAULT_RETRIEVAL_MODE = "hybrid"
-RETRIEVAL_MODE = os.environ.get("SCAMSHERLOCK_RETRIEVAL", DEFAULT_RETRIEVAL_MODE)
-# Reciprocal Rank Fusion: cada chunk soma 1/(RRF_K + posição) em cada ranking. 60 é o valor do artigo original
+# RAG: a pesquisa junta os rankings do TF-IDF e dos embeddings (rag/search.py) por Reciprocal Rank Fusion:
+# cada chunk soma 1/(RRF_K + posição) em cada ranking. 60 é o valor do artigo original
 # (Cormack et al., 2009): atenua a diferença entre o 1.º e o 5.º lugar, para nenhum dos dois rankings mandar sozinho.
 RRF_K = 60
 

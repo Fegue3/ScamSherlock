@@ -1,7 +1,6 @@
 # Comparação dos métodos de pesquisa (o «R» do RAG)
 
-As mesmas 118 SMS, com o mesmo prompt, o mesmo LLM (Qwen2.5-7B) e o mesmo corpus (294 chunks). Só muda a pesquisa
-(`SCAMSHERLOCK_RETRIEVAL`). O híbrido é o sistema final: os seus resultados estão em [`../final/`](../final/).
+As mesmas 118 SMS, com o mesmo prompt, o mesmo LLM (Qwen2.5-7B) e o mesmo corpus (294 chunks). Só muda a pesquisa. O híbrido é o sistema final: os seus resultados estão em [`../final/`](../final/).
 
 | Pesquisa | Certas | Burlas apanhadas | Legítimas aceites | Falsos alarmes | Inconclusivas | MRR@4 (SMS CTT) |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -14,4 +13,5 @@ embeddings, 7 contra 4 (p = 0,55); TF-IDF contra embeddings, 6 contra 5 (p = 1,0
 entre os métodos é significativa. A diferença do RAG para o LLM sozinho é: 26 contra 4 com a pesquisa híbrida
 (p = 0,0001).
 
-Reproduzir: `SCAMSHERLOCK_RETRIEVAL=<modo> python3 -m scripts.evaluate --name retrieval_comparison/<modo>`.
+Os modos só com TF-IDF e só com embeddings foram retirados do código depois desta comparação. Para os reproduzir:
+`git checkout ceb1be7`, depois `SCAMSHERLOCK_RETRIEVAL=<tfidf|embeddings> python3 -m scripts.evaluate --name <pasta>`.

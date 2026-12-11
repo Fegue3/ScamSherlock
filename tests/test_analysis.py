@@ -37,20 +37,20 @@ class FixedAnswerGenerator(TextGenerator):
 
 
 def test_retrieve_keeps_one_chunk_per_group_of_repeated_alerts():
-    results = ChunkSearcher(CHUNKS, KeywordEmbedder()).retrieve(SMS, top_k=4)
+    results = ChunkSearcher.hybrid(CHUNKS, KeywordEmbedder()).retrieve(SMS, top_k=4)
     chunk_ids = [chunk["chunk_id"] for chunk, _score in results]
     assert len([chunk_id for chunk_id in chunk_ids if chunk_id.startswith("CTT")]) == 1
 
 
 def test_retrieve_always_includes_one_official_advice():
     chunks = [*CHUNKS, make_chunk("CTT-D-C001", "Todos os links CTT começam por www.ctt.pt", kind="advice")]
-    kinds = [chunk["kind"] for chunk, _score in ChunkSearcher(chunks, KeywordEmbedder()).retrieve(SMS, top_k=2)]
+    kinds = [chunk["kind"] for chunk, _score in ChunkSearcher.hybrid(chunks, KeywordEmbedder()).retrieve(SMS, top_k=2)]
     assert kinds == ["alert", "advice"]       # o conselho entra mesmo sendo menos parecido que os alertas
 
 
 def test_advice_is_included_even_without_words_in_common():
     chunks = [*CHUNKS, make_chunk("CTT-D-C001", "Todos os links CTT começam por www.ctt.pt", kind="advice")]
-    kinds = [chunk["kind"] for chunk, _score in ChunkSearcher(chunks, KeywordEmbedder()).retrieve("Ok, chego às 8", top_k=4)]
+    kinds = [chunk["kind"] for chunk, _score in ChunkSearcher.hybrid(chunks, KeywordEmbedder()).retrieve("Ok, chego às 8", top_k=4)]
     assert "advice" in kinds   # na pesquisa vetorial todos os chunks têm uma similaridade: vêm sempre os mais próximos
 
 
@@ -112,7 +112,7 @@ def test_sms_input_is_validated():
 def test_analyse_gives_the_retrieved_excerpts_to_the_llm():
     answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["1"], "recommendation": "y"})
     generator = FixedAnswerGenerator(answer)
-    analysis = SmsAnalyser(generator, ChunkSearcher(CHUNKS, KeywordEmbedder())).analyse(SMS)
+    analysis = SmsAnalyser(generator, ChunkSearcher.hybrid(CHUNKS, KeywordEmbedder())).analyse(SMS)
     assert analysis.verdict == "fraudulent"
     assert analysis.excerpts[0]["text"] in generator.messages[-1]["content"]
     assert analysis.citations == [analysis.excerpts[0]["chunk_id"]]     # «1» → chunk_id do 1.º excerto
@@ -121,14 +121,14 @@ def test_analyse_gives_the_retrieved_excerpts_to_the_llm():
 def test_analyse_announces_each_step_in_order():
     answer = json.dumps({"verdict": "legitimate", "explanation": "x", "citations": [], "recommendation": "y"})
     steps = []
-    SmsAnalyser(FixedAnswerGenerator(answer), ChunkSearcher(CHUNKS, KeywordEmbedder())).analyse(SMS, lambda step, excerpts: steps.append(step))
+    SmsAnalyser(FixedAnswerGenerator(answer), ChunkSearcher.hybrid(CHUNKS, KeywordEmbedder())).analyse(SMS, lambda step, excerpts: steps.append(step))
     assert steps == ["retrieved", "generated"]
 
 
 def test_llm_only_baseline_gets_no_excerpts_and_cites_nothing():
     answer = json.dumps({"verdict": "fraudulent", "explanation": "x", "citations": ["1"], "recommendation": "y"})
     generator = FixedAnswerGenerator(answer)
-    analysis = SmsAnalyser(generator, ChunkSearcher(CHUNKS, KeywordEmbedder())).analyse_without_sources(SMS)
+    analysis = SmsAnalyser(generator, ChunkSearcher.hybrid(CHUNKS, KeywordEmbedder())).analyse_without_sources(SMS)
     prompt = "".join(message["content"] for message in generator.messages)
     assert "Excertos de alertas" not in prompt
     assert analysis.citations == [] and analysis.excerpts == []
