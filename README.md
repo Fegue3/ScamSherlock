@@ -77,8 +77,9 @@ python3 -m pytest -q                     # testes
 
 ## Como funciona
 
-1. **Pesquisa:** a SMS e os ~280 excertos de alertas oficiais são transformados em vetores (*embeddings* do bge-m3)
-   guardados numa base de dados vetorial local (Chroma). Seguem os 4 excertos com o significado mais próximo do da SMS.
+1. **Pesquisa híbrida:** os ~290 excertos de alertas oficiais são ordenados de duas formas: por palavras em comum com
+   a SMS (TF-IDF) e por significado (vetores do bge-m3 numa base de dados vetorial local, Chroma). As duas ordens
+   juntam-se por *Reciprocal Rank Fusion* e seguem os 4 primeiros excertos, sempre com pelo menos um conselho geral.
 2. **Veredicto:** o Qwen2.5-7B (GGUF, `llama-cpp-python`) lê a SMS e os excertos, decide e cita as fontes.
 3. **Arena:** o Gemma 3 4B *abliterated* escreve burlas e o defensor (Qwen2.5-3B + RAG) tenta detetá-las. Uma burla
    só conta como "passou" se ainda tiver o isco (link ou número).
@@ -92,12 +93,14 @@ capturas por um LLM (Claude); a classificação de cada uma como burla ou legít
 
 | | Burlas apanhadas | Legítimas aceites | Inconclusivas |
 |---|:---:|:---:|:---:|
-| **LLM + RAG** | **75 / 78** | **29 / 40** | **4** |
+| **LLM + RAG** | **77 / 78** | **29 / 40** | **5** |
 | Só o LLM | 64 / 78 | 20 / 40 | 21 |
 
-O RAG acerta mais 20 SMS (teste de McNemar: 26 contra 6). A maior fraqueza que resta são os falsos alarmes em códigos
-de verificação e em promoções reais com links encurtados. O prompt final foi afinado olhando para estas SMS, por isso
-os números são otimistas. Os detalhes, as impressões digitais dos dados e do modelo e as previsões SMS a SMS estão em
+O RAG acerta mais 22 SMS (teste de McNemar: 26 contra 4). A maior fraqueza que resta são os falsos alarmes em códigos
+de verificação e em promoções reais com links encurtados. O prompt final foi afinado olhando para estas SMS, e as
+fontes sobre burlas de emprego foram acrescentadas ao corpus depois de ver que faltavam, por isso os números são
+otimistas. A pesquisa híbrida acerta 106 SMS, contra 104 só com TF-IDF e 103 só com embeddings, mas com 118 SMS essa
+diferença não é significativa ([results/retrieval_comparison/](results/retrieval_comparison/)). Os detalhes, as impressões digitais dos dados e do modelo e as previsões SMS a SMS estão em
 [results/final/](results/final/).
 
 ## Estrutura

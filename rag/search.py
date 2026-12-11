@@ -1,7 +1,8 @@
-"""Pesquisa sobre os chunks (a parte «R» do RAG): base de dados vetorial Chroma com embeddings do bge-m3.
+"""Pesquisa sobre os chunks (a parte «R» do RAG): híbrida, TF-IDF + embeddings do bge-m3 numa base vetorial Chroma.
 
-Cada chunk é transformado num vetor (embedding) que representa o seu significado; a SMS também. A pesquisa devolve os
-chunks cujo vetor está mais perto do da SMS (similaridade do cosseno), mesmo sem palavras em comum.
+Dois rankings dos mesmos chunks, juntos por Reciprocal Rank Fusion (`config.RETRIEVAL_MODE` escolhe um só, para comparar):
+- TF-IDF (palavras em comum): acerta quando a SMS usa os termos exatos do alerta («PIN», «ctt.pt», «alfândega»);
+- embeddings (significado): cada chunk e a SMS viram um vetor; encontra o alerta certo mesmo sem palavras em comum.
 Tudo local: o modelo corre no llama-cpp e o Chroma guarda os vetores em disco (`config.VECTOR_DB_DIR`). O índice é
 construído na 1.ª utilização e reaproveitado enquanto os chunks e o modelo forem os mesmos.
 
@@ -13,13 +14,17 @@ Uso:
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Protocol
 
 import chromadb
+import numpy as np
 from chromadb.api import ClientAPI
 from chromadb.config import Settings
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 import config
 from core.io_utils import read_jsonl
@@ -31,6 +36,57 @@ CHROMA_SETTINGS = Settings(anonymized_telemetry=False)
 COSINE_SPACE = {"hnsw": {"space": "cosine"}}
 BUILD_FLAG = "--build"
 
+
+# --- TF-IDF ----------------------------------------------------------------------------------
+# Tokenização para português: minúsculas, SEM acentos (as SMS escrevem «alfandegarias», os alertas «alfandegárias»),
+# palavras com ≥2 letras e sem palavras funcionais.
+TOKEN = re.compile(r"[a-z0-9]{2,}")
+PORTUGUESE_STOPWORDS = frozenset("""
+a ao aos aquela aquelas aquele aqueles aquilo as ate com como da das de dela delas dele deles depois
+do dos e ela elas ele eles em entre era eram essa essas esse esses esta estas este estes eu foi foram
+ha isso isto ja la lhe lhes mais mas me mesmo meu minha muito na nas nem no nos nossa nosso num numa
+o os ou para pela pelas pelo pelos por qual quando que quem se sem ser seu seus si sua suas so tambem
+te tem ter teu tu tua um uma umas uns voce vos sao esta estao pode podem caso sobre apos ainda
+""".split())
+
+
+def fold_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    without_marks = "".join(character for character in decomposed if not unicodedata.combining(character))
+    return without_marks
+
+
+def tokenize(text: str) -> list[str]:
+    folded = fold_accents(text.casefold())
+    tokens = [token for token in TOKEN.findall(folded) if token not in PORTUGUESE_STOPWORDS]
+    return tokens
+
+
+class TfidfRetriever:
+    def __init__(self, texts: list[str]):
+        self._vectorizer = TfidfVectorizer(tokenizer=tokenize, lowercase=False, token_pattern=None, sublinear_tf=True)
+        self._matrix = self._vectorizer.fit_transform(texts)
+
+    def ranked(self, query: str) -> list[tuple[int, float]]:
+        """Os textos com pontuação > 0, do melhor para o pior: (posição, cosseno; os vetores já vêm normalizados)."""
+        scores = (self._matrix @ self._vectorizer.transform([query]).T).toarray().ravel()
+        order = np.argsort(-scores, kind="stable")
+        ranking = [(int(index), float(scores[index])) for index in order if scores[index] > 0]
+        return ranking
+
+
+def reciprocal_rank_fusion(rankings: list[list[tuple[int, float]]], k: int) -> list[tuple[int, float]]:
+    """Junta rankings pela posição, não pela pontuação (cossenos TF-IDF e de embeddings não são comparáveis):
+    cada texto soma 1/(k + posição) em cada ranking onde aparece."""
+    fused: dict[int, float] = {}
+    for ranking in rankings:
+        for position, (index, _score) in enumerate(ranking, start=1):
+            fused[index] = fused.get(index, 0.0) + 1 / (k + position)
+    ranking = sorted(fused.items(), key=lambda item: -item[1])
+    return ranking
+
+
+# --- Embeddings ------------------------------------------------------------------------------
 
 class TextEmbedder(Protocol):
     """Transforma textos em vetores normalizados (comprimento 1)."""
@@ -117,14 +173,21 @@ def collapse_results(results: list[tuple[int, float]], group_keys: list[str], to
 # --- Pesquisa sobre os chunks do corpus -------------------------------------------------------
 
 class ChunkSearcher:
-    """Pesquisa vetorial sobre os chunks: o índice é construído uma vez e reutilizado em cada SMS."""
+    """Pesquisa sobre os chunks: os índices são construídos uma vez e reutilizados em cada SMS."""
 
-    def __init__(self, chunks: list[dict], embedder: TextEmbedder, client: ClientAPI | None = None):
+    def __init__(self, chunks: list[dict], embedder: TextEmbedder, client: ClientAPI | None = None,
+                 mode: str = config.RETRIEVAL_MODE):
         """Sem `client`, a base vetorial fica só em memória (para os testes)."""
+        if mode not in config.RETRIEVAL_MODES:
+            raise ValueError(f"Modo de pesquisa desconhecido: {mode} (opções: {', '.join(config.RETRIEVAL_MODES)})")
         self.chunks = chunks
+        self.mode = mode
         self._embedder = embedder
-        self._collection = open_collection(client or chromadb.EphemeralClient(settings=CHROMA_SETTINGS), chunks,
-                                           embedder)
+        self._tfidf = TfidfRetriever([chunk_text(chunk) for chunk in chunks]) if mode != "embeddings" else None
+        self._collection = None
+        if mode != "tfidf":
+            self._collection = open_collection(client or chromadb.EphemeralClient(settings=CHROMA_SETTINGS), chunks,
+                                               embedder)
         # Alertas reformulados partilham o grupo; os restantes documentos são o seu próprio grupo.
         self._groups = [chunk["near_duplicate_group"] or chunk["doc_id"] for chunk in chunks]
 
@@ -135,7 +198,17 @@ class ChunkSearcher:
         return searcher
 
     def ranked(self, query: str) -> list[tuple[int, float]]:
-        """Todos os chunks, do mais parecido com a pergunta para o menos: (posição, similaridade do cosseno)."""
+        """Os chunks do mais parecido com a pergunta para o menos: (posição, pontuação do modo escolhido)."""
+        if self.mode == "tfidf":
+            return self._tfidf.ranked(query)
+        if self.mode == "embeddings":
+            return self._embedding_ranked(query)
+        ranking = reciprocal_rank_fusion([self._tfidf.ranked(query), self._embedding_ranked(query)],
+                                         config.RRF_K)
+        return ranking
+
+    def _embedding_ranked(self, query: str) -> list[tuple[int, float]]:
+        """Todos os chunks pela similaridade do cosseno entre o seu vetor e o da pergunta."""
         query_vector = self._embedder.embed([query])
         answer = self._collection.query(query_embeddings=query_vector, n_results=len(self.chunks),
                                         include=["distances"])
@@ -153,7 +226,10 @@ class ChunkSearcher:
         ranked = collapse_results(self.ranked(query), self._groups, len(self.chunks))
         best = ranked[:top_k]
         has_advice = any(self.chunks[index]["kind"] == ADVICE for index, _ in best)
-        best_advice = next(((index, score) for index, score in ranked if self.chunks[index]["kind"] == ADVICE), None)
+        # Só com TF-IDF, uma SMS sem palavras em comum com nenhum conselho («Ok, chego às 8») recebe o primeiro.
+        any_advice = next(((index, 0.0) for index, chunk in enumerate(self.chunks) if chunk["kind"] == ADVICE), None)
+        best_advice = next(((index, score) for index, score in ranked if self.chunks[index]["kind"] == ADVICE),
+                           any_advice)
         if not has_advice and best_advice is not None:
             best = [*best[:top_k - 1], best_advice]
         results = [(self.chunks[index], score) for index, score in best]
