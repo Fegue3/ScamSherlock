@@ -74,6 +74,10 @@ def _refuse_network(*arguments, **keyword_arguments):
     raise NetworkBlocked("tentativa de acesso à rede durante a construção offline")
 
 
+@pytest.mark.skipif(
+    not any(config.CORPUS_RAW_DIR.glob("*")),
+    reason="fontes descarregadas em falta (ficam fora do git): correr python3 -m scripts.corpus.fetch_corpus",
+)
 def test_offline_build_has_no_errors_and_is_repeatable(monkeypatch, tmp_path):
     """Sem rede: 0 erros de validação, e correr duas vezes dá ficheiros iguais (nada duplicado).
 
