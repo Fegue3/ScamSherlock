@@ -27,7 +27,7 @@ cd ScamSherlock
 O `run.sh` faz tudo e mostra o progresso de cada passo:
 1. verifica os requisitos
 2. instala as dependências (com CUDA, se houver GPU NVIDIA)
-3. descarrega os modelos (~9 GB)
+3. descarrega os modelos (~10 GB) e prepara a base vetorial (Chroma)
 4. corre os testes
 5. abre a interface em `http://localhost:8501`
 
@@ -41,7 +41,8 @@ mas sem ela cada análise demora bastante mais.
 
 ```bash
 pip install -r requirements.txt
-python3 -m scripts.setup.download_models qwen2.5-7b qwen2.5-3b gemma3-4b-abliterated
+python3 -m scripts.setup.download_models qwen2.5-7b gemma3-4b-abliterated qwen2.5-3b bge-m3
+python3 -m rag.search --build   # base vetorial (Chroma) com os embeddings do corpus
 streamlit run app.py
 ```
 
@@ -100,7 +101,8 @@ O RAG acerta mais 22 SMS (teste de McNemar: 26 contra 4). A maior fraqueza que r
 de verificação e em promoções reais com links encurtados. O prompt final foi afinado olhando para estas SMS, e as
 fontes sobre burlas de emprego foram acrescentadas ao corpus depois de ver que faltavam, por isso os números são
 otimistas. A pesquisa híbrida acerta 106 SMS, contra 104 só com TF-IDF e 103 só com embeddings, mas com 118 SMS essa
-diferença não é significativa ([results/retrieval_comparison/](results/retrieval_comparison/)). Os detalhes, as impressões digitais dos dados e do modelo e as previsões SMS a SMS estão em
+diferença não é significativa ([results/retrieval_comparison/](results/retrieval_comparison/)). Na arena (3 torneios
+de 10 duelos), passaram 4 das 30 burlas geradas pelo atacante ([results/arena/](results/arena/)). Os detalhes, as impressões digitais dos dados e do modelo e as previsões SMS a SMS estão em
 [results/final/](results/final/).
 
 ## Estrutura
